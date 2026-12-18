@@ -36,6 +36,7 @@ from services.notifications.infrastructure.notifications_stack import Notificati
 from services.sessions.infrastructure.sessions_stack import SessionsStack
 from services.website.infrastructure.website_cert_stack import WebsiteCertStack
 from services.website.infrastructure.website_stack import WebsiteStack
+from services.web.infrastructure.web_stack import WebStack
 from services.monitoring.infrastructure.monitoring_stack import MonitoringStack
 
 
@@ -208,6 +209,15 @@ def main():
     # Add service-specific tag
     Tags.of(entitlements_stack).add("Service", "entitlements")
 
+    # Entitlements invokes the email Lambda (SEND_ONCE "welcome-premium") when a user's first
+    # grant is created. Same wiring as auth above. No cycle: the email stack reads entitlement-grants
+    # by constructed name, so only this direction is a real reference.
+    email_stack.email_function.grant_invoke(entitlements_stack.entitlements_function)
+    entitlements_stack.entitlements_function.add_environment(
+        "EMAIL_LAMBDA_ARN",
+        email_stack.email_function.function_arn
+    )
+
     # Create Insights service stack
     # This stack reads from checkin tables, user-properties, and entitlement-grants
     # to generate GPT-powered training insights
@@ -292,6 +302,8 @@ def main():
         config=config,
         api=auth_stack.api,
         web_acl_arn=website_cert_stack.web_acl_arn,
+        # Serves the public /email/* unsubscribe routes — see WebsiteStack._create_email_routes.
+        email_function=email_stack.email_function,
         cross_region_references=True,
         env=env,
         description=f"Website service stack for {env_name} environment",
@@ -345,6 +357,36 @@ def main():
         Tags.of(notifications_stack).add(key, value)
 
     Tags.of(notifications_stack).add("Service", "notifications")
+
+    # Web stack: Next.js server on Lambda behind CloudFront, plus the web portal's session store.
+    # Infra only — the function's code and static assets are deployed by the separate
+    # weights-app-web-frontend repo, which discovers this stack through SSM (/{project}/{env}/web/*).
+    # Takes the staging WAF (IP allow-list) from the website cert stack via cross-region reference.
+    # Adds no API Gateway routes (only a throttled API key + usage plan), so it is intentionally
+    # NOT in the consolidate_auth_permissions list below.
+    #
+    # NOT IN PRODUCTION UNLESS ASKED FOR (2026-12-14). The web portal is still R&D, so a blanket
+    # `make deploy-production` (`cdk deploy --all`) must not create it. Staging always has it.
+    # Production gets it only with `-c web=true`, which `make deploy-web-infra-production` passes.
+    # Leaving it out of the app never deletes a deployed stack; CDK only touches what it synthesizes.
+    include_web = env_name != "production" or app.node.try_get_context("web") in ("true", True)
+    if include_web:
+        web_stack = WebStack(
+            app,
+            f"{project_name}-{env_name}-web",
+            project_name=project_name,
+            env_name=env_name,
+            config=config,
+            api=auth_stack.api,
+            web_acl_arn=website_cert_stack.web_acl_arn,
+            cross_region_references=True,
+            env=env,
+            description=f"Web (Next.js on Lambda) stack for {env_name} environment",
+        )
+
+        for key, value in config.TAGS.items():
+            Tags.of(web_stack).add(key, value)
+        Tags.of(web_stack).add("Service", "web")
 
     auth_stack.consolidate_auth_permissions(all_stacks=[
         auth_stack, user_stack, checkin_stack, entitlements_stack, insights_stack,

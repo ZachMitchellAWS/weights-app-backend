@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>You&rsquo;re Premium.</title>
+<!--
+  WELCOME TO PREMIUM (v1). Built from the spec in lift-the-bull-email-assets.zip (folder
+  3-welcome-to-premium); the target picture is
+  email-templates/reference/reference-welcome-to-premium.png (390 x 1203).
+
+  Sent once, immediately, when an account's FIRST entitlement grant is created — a trial start
+  counts. Triggered by the entitlements service through the email Lambda's SEND_ONCE pathway.
+  Not a sales email. Category: product_news, so it honours unsubscribes.
+
+  IMAGES load from https://liftthebull.io/email-assets/welcome-premium/v1/, served from production
+  in every environment. NEVER edit or delete that folder; a redesign goes in v2/. See
+  email-templates/README.md.
+
+  VARIABLES, filled by services/email:
+    {{MEMBER_SINCE_YEAR}}  year the member started Premium, 2026-2028 (one card image per year)
+    {{UNSUBSCRIBE_URL}}    this user's signed preferences link; its presence stops the service
+                           injecting a second footer.
+
+  No logo or wordmark at the top: the member card carries both.
+-->
+<style>
+  :root { color-scheme: dark; supported-color-schemes: dark; }
+  body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  img { -ms-interpolation-mode: bicubic; }
+  a { text-decoration: none; }
+  /* GMAIL APP DARK MODE: the same two counters as welcome.html — see the note there. */
+  u + .body .gmail-blend-screen { background: #000; mix-blend-mode: screen; }
+  u + .body .gmail-blend-difference { background: #000; mix-blend-mode: difference; }
+</style>
+</head>
+<body class="body" bgcolor="#0B0B0B" style="margin: 0; padding: 0; background-color: #0B0B0B; background-image: linear-gradient(#0B0B0B, #0B0B0B);">
+
+<!-- Preheader: what inbox previews show after the subject. -->
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #0B0B0B; opacity: 0;">
+Everything in Lift the Bull is unlocked.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B0B0B" style="background-color: #0B0B0B; background-image: linear-gradient(#0B0B0B, #0B0B0B);">
+<tr>
+<td align="center" style="padding: 0;">
+
+<table role="presentation" width="390" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B0B0B" style="width: 100%; max-width: 390px; background-color: #0B0B0B; background-image: linear-gradient(#0B0B0B, #0B0B0B);">
+<tr>
+<td style="padding: 32px 20px 32px 20px;">
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+  <!-- 1. Member card: one image, card, border, text, bull and the horns' headroom included -->
+  <tr><td align="center">
+    <img src="https://liftthebull.io/email-assets/welcome-premium/v1/member-card-{{MEMBER_SINCE_YEAR}}.png" width="350" height="145" alt="Lift the Bull Premium member since {{MEMBER_SINCE_YEAR}}" style="display: block; border: 0; outline: none; width: 350px; max-width: 100%; height: auto; font-family: 'Arial Narrow', Arial, sans-serif; font-weight: bold; font-size: 22px; line-height: 28px; color: #FFC850; text-align: center;">
+  </td></tr>
+
+  <!-- 2. Line -->
+  <tr><td align="center" style="padding-top: 22px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 22px; font-weight: 400; color: #C8C8C8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><span style="font-weight: 600; color: #FFFFFF;">Welcome to Premium.</span> Everything is unlocked.</div></div></td></tr>
+
+  <!-- 3. Steps card. The 1px edge is a background, not a border: Gmail iOS dark mode lightens
+       border colours but leaves background-image fills alone (same as welcome.html's session block). -->
+  <tr><td style="padding-top: 20px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#262626" style="background-color: #262626; background-image: linear-gradient(#262626, #262626); border-radius: 18px;">
+    <tr><td style="padding: 1px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131313" style="background-color: #131313; background-image: linear-gradient(#131313, #131313); border-radius: 17px;">
+    <tr><td style="padding: 19px 17px 17px 17px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+      <tr><td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+          <td><img src="https://liftthebull.io/email-assets/welcome-premium/v1/label-what-to-do-next.png" width="130" height="14" alt="What to do next" style="display: block; border: 0; outline: none; width: 130px; height: 14px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; color: #FFC850;"></td>
+        </tr></table>
+      </td></tr>
+
+      <!-- Step 1 -->
+      <tr><td style="padding-top: 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td width="26" valign="top" style="width: 26px;"><img src="https://liftthebull.io/email-assets/welcome-premium/v1/step-1.png" width="26" height="26" alt="1" style="display: block; border: 0; width: 26px; height: 26px; font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; color: #FFC850;"></td>
+          <td valign="top" align="left" style="padding-left: 12px;">
+            <div style="padding-top: 2px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 22px; font-weight: 600; color: #FFFFFF;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Train your base.</div></div></div>
+            <div style="padding-top: 2px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400; color: #C8C8C8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Start your next session.<br>Smart Sessions plan it for you.</div></div></div>
+          </td>
+        </tr></table>
+      </td></tr>
+
+      <!-- Step 2 -->
+      <tr><td style="padding-top: 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td width="26" valign="top" style="width: 26px;"><img src="https://liftthebull.io/email-assets/welcome-premium/v1/step-2.png" width="26" height="26" alt="2" style="display: block; border: 0; width: 26px; height: 26px; font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; color: #FFC850;"></td>
+          <td valign="top" align="left" style="padding-left: 12px;">
+            <div style="padding-top: 2px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 22px; font-weight: 600; color: #FFFFFF;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Fill in your gaps.</div></div></div>
+            <div style="padding-top: 2px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400; color: #C8C8C8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Your Body Map shows them.<br>Add a lift to cover one.</div></div></div>
+          </td>
+        </tr></table>
+      </td></tr>
+
+      <!-- Step 3 -->
+      <tr><td style="padding-top: 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td width="26" valign="top" style="width: 26px;"><img src="https://liftthebull.io/email-assets/welcome-premium/v1/step-3.png" width="26" height="26" alt="3" style="display: block; border: 0; width: 26px; height: 26px; font-family: Arial, sans-serif; font-size: 13px; font-weight: bold; color: #FFC850;"></td>
+          <td valign="top" align="left" style="padding-left: 12px;">
+            <div style="padding-top: 2px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 22px; font-weight: 600; color: #FFFFFF;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Move up the strength tiers.</div></div></div>
+            <div style="padding-top: 2px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400; color: #C8C8C8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Then back to step 1.<br>Every round moves you up a little.</div></div></div>
+          </td>
+        </tr></table>
+      </td></tr>
+
+      <!-- Button: the image is the whole button, border included -->
+      <tr><td align="center" style="padding-top: 18px;">
+        <a href="https://liftthebull.io/app?src=welcome_premium_email" style="text-decoration: none;"><img src="https://liftthebull.io/email-assets/welcome-premium/v1/button-open-the-app.png" width="312" height="50" alt="Open the app" style="display: block; border: 0; outline: none; width: 312px; max-width: 100%; height: auto; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 50px; font-weight: 700; color: #FFC850; text-align: center;"></a>
+      </td></tr>
+
+      </table>
+    </td></tr>
+    </table>
+    </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- 4. Features card -->
+  <tr><td style="padding-top: 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#262626" style="background-color: #262626; background-image: linear-gradient(#262626, #262626); border-radius: 18px;">
+    <tr><td style="padding: 1px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#131313" style="background-color: #131313; background-image: linear-gradient(#131313, #131313); border-radius: 17px;">
+    <tr><td style="padding: 19px 9px 21px 9px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+      <tr><td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+          <td><img src="https://liftthebull.io/email-assets/welcome-premium/v1/label-everything-in-premium.png" width="178" height="14" alt="Everything in Premium" style="display: block; border: 0; outline: none; width: 178px; height: 14px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; color: #FFC850;"></td>
+        </tr></table>
+      </td></tr>
+
+      <!-- Grid: three equal columns, 4 apart; rows 20 apart -->
+      <tr><td style="padding-top: 18px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          <td width="33%" valign="top" align="center" style="width: 33%; padding: 0 2px;">
+            <img src="https://liftthebull.io/email-assets/welcome-premium/v1/icon-smart-sessions.png" width="46" height="46" alt="" style="display: block; border: 0; width: 46px; height: 46px; margin: 0 auto;">
+            <div style="padding-top: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 15px; font-weight: 500; color: #E8E8E8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Smart<br>Sessions</div></div></div>
+          </td>
+          <td width="33%" valign="top" align="center" style="width: 33%; padding: 0 2px;">
+            <img src="https://liftthebull.io/email-assets/welcome-premium/v1/icon-body-map.png" width="46" height="46" alt="" style="display: block; border: 0; width: 46px; height: 46px; margin: 0 auto;">
+            <div style="padding-top: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 15px; font-weight: 500; color: #E8E8E8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Body<br>Map</div></div></div>
+          </td>
+          <td width="33%" valign="top" align="center" style="width: 33%; padding: 0 2px;">
+            <img src="https://liftthebull.io/email-assets/welcome-premium/v1/icon-strength-balance.png" width="46" height="46" alt="" style="display: block; border: 0; width: 46px; height: 46px; margin: 0 auto;">
+            <div style="padding-top: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 15px; font-weight: 500; color: #E8E8E8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Strength<br>Balance</div></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td width="33%" valign="top" align="center" style="width: 33%; padding: 20px 2px 0 2px;">
+            <img src="https://liftthebull.io/email-assets/welcome-premium/v1/icon-advanced-analytics.png" width="46" height="46" alt="" style="display: block; border: 0; width: 46px; height: 46px; margin: 0 auto;">
+            <div style="padding-top: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 15px; font-weight: 500; color: #E8E8E8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Advanced<br>Analytics</div></div></div>
+          </td>
+          <td width="33%" valign="top" align="center" style="width: 33%; padding: 20px 2px 0 2px;">
+            <img src="https://liftthebull.io/email-assets/welcome-premium/v1/icon-set-plan-catalog.png" width="46" height="46" alt="" style="display: block; border: 0; width: 46px; height: 46px; margin: 0 auto;">
+            <div style="padding-top: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 15px; font-weight: 500; color: #E8E8E8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Set Plan<br>Catalog</div></div></div>
+          </td>
+          <td width="33%" valign="top" align="center" style="width: 33%; padding: 20px 2px 0 2px;">
+            <img src="https://liftthebull.io/email-assets/welcome-premium/v1/icon-progress-cards.png" width="46" height="46" alt="" style="display: block; border: 0; width: 46px; height: 46px; margin: 0 auto;">
+            <div style="padding-top: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 15px; font-weight: 500; color: #E8E8E8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Progress<br>Cards</div></div></div>
+          </td>
+        </tr>
+        </table>
+      </td></tr>
+
+      </table>
+    </td></tr>
+    </table>
+    </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- 5. Guarantee -->
+  <tr><td align="center" style="padding-top: 18px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+      <td><img src="https://liftthebull.io/email-assets/welcome-premium/v1/guarantee.png" width="242" height="18" alt="Backed by the Show-Up Guarantee" style="display: block; border: 0; outline: none; width: 242px; height: 18px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 600; color: #FFC850;"></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- 6. Line -->
+  <tr><td align="center" style="padding-top: 8px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width: 300px;"><tr>
+      <td align="center" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 17px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">Manage your subscription anytime in your Apple account settings.</div></div></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- 7. Footer -->
+  <tr><td align="center" style="padding-top: 28px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">
+    Lift the Bull &middot; <a href="https://liftthebull.io" style="color: #C8C8C8; text-decoration: underline;">liftthebull.io</a>
+  </div></div></td></tr>
+  <tr><td align="center" style="padding-top: 6px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width: 300px;"><tr>
+      <td align="center" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">You&rsquo;re getting this because you started Lift the Bull Premium.</div></div></td>
+    </tr></table>
+  </td></tr>
+  <tr><td align="center">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+      <td style="padding: 13px 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><a href="{{UNSUBSCRIBE_URL}}" style="color: #C8C8C8; text-decoration: underline;">Unsubscribe</a></div></div></td>
+      <td style="padding: 13px 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><a href="https://liftthebull.io/terms" style="color: #C8C8C8; text-decoration: underline;">Terms</a></div></div></td>
+      <td style="padding: 13px 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><a href="https://liftthebull.io/privacy" style="color: #C8C8C8; text-decoration: underline;">Privacy</a></div></div></td>
+    </tr></table>
+  </td></tr>
+  <tr><td align="center" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">
+    Lift The Bull, by Anthroverse LLC<br>
+    2810 N Church St<br>
+    PMB 216141<br>
+    Wilmington, Delaware 19802-4447 US
+  </div></div></td></tr>
+  </table>
+
+</td>
+</tr>
+</table>
+
+</td>
+</tr>
+</table>
+</body>
+</html>

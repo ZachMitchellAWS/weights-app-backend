@@ -1,0 +1,42 @@
+LIFT THE BULL PREMIUM
+Member since {{MEMBER_SINCE_YEAR}}
+
+Welcome to Premium. Everything is unlocked.
+
+WHAT TO DO NEXT
+
+1. Train your base.
+   Start your next session. Smart Sessions plan it for you.
+
+2. Fill in your gaps.
+   Your Body Map shows them. Add a lift to cover one.
+
+3. Move up the strength tiers.
+   Then back to step 1. Every round moves you up a little.
+
+Open the app: https://liftthebull.io/app?src=welcome_premium_email
+
+EVERYTHING IN PREMIUM
+- Smart Sessions
+- Body Map
+- Strength Balance
+- Advanced Analytics
+- Set Plan Catalog
+- Progress Cards
+
+Backed by the Show-Up Guarantee.
+Manage your subscription anytime in your Apple account settings.
+
+
+--
+Lift the Bull · https://liftthebull.io
+You're getting this because you started Lift the Bull Premium.
+
+Unsubscribe: {{UNSUBSCRIBE_URL}}
+Terms: https://liftthebull.io/terms
+Privacy: https://liftthebull.io/privacy
+
+Lift The Bull, by Anthroverse LLC
+2810 N Church St
+PMB 216141
+Wilmington, Delaware 19802-4447 US

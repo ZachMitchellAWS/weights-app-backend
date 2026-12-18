@@ -19,6 +19,10 @@
 | User | apns-tokens | userId | apnsToken | - | - | No |
 | Notifications | notification-tasks | shard | dueAtTaskId | userId-index | ttl | No |
 | Notifications | notification-log | userId | sentAtTaskId | - | ttl | No |
+| Email | email-tasks | shard | dueAtTaskId | userId-index | ttl | No |
+| Email | email-log | userId | sentAtTaskId | - | ttl | No |
+| Email | email-suppressions | emailAddress | - | userId-index (sparse) | - | No |
+| Email | email-preferences | userId | - | - | - | No |
 
 ---
 
@@ -375,6 +379,81 @@ automatically and must ask "does this user already have one pending?" before wri
 
 **Attempts that sent nothing are logged, not dropped.** The question this table answers is "why
 did this user not get a notification", and a table of successes cannot answer it.
+
+## Email Service
+
+Owned by `services/email`. The queue is a copy of the notifications queue; the send path checks
+suppression, then (content only) preferences, then the type's precondition, logging every outcome.
+Code: `services/email/lambda/handlers/email_processor.py`.
+
+### email-tasks
+
+Same shape and semantics as `notification-tasks` (shards, 15-minute bins, claims, ripeness as a
+key condition), with `emailType` in place of `notificationType`.
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| shard | Number | Yes | Partition key, 0–99. Random at write time |
+| dueAtTaskId | String | Yes | Sort key, `{dueBinUtc}#{taskId}` |
+| taskId | String | Yes | UUID |
+| userId | String | Yes | Recipient; the address is looked up at send time |
+| emailType | String | Yes | Registry key (`utils/email_types.py`) — the task carries no content |
+| variables | Map | No | Template values for hand-loaded one-offs; most tasks have none |
+| createdAt | String | Yes | ISO 8601 |
+| claimedAt | String | No | Present only while a worker holds it; stale after 30 min |
+| ttl | Number | Yes | 30 days. Orphan backstop only |
+
+**`userId-index`** is used for dedupe (one pending task per user per type) and user deletion.
+
+### email-log
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| userId | String | Yes | Partition key. `address:{sha256[:16]}` for a send that carried only an address |
+| sentAtTaskId | String | Yes | Sort key, `{sentAtUtc}#{uuid}` |
+| emailType | String | Yes | |
+| outcome | String | Yes | See below |
+| category | String | No | `transactional`, or a content category |
+| sesMessageId | String | No | SES `MessageId` on `delivered` — joins to SES events |
+| error | String | No | SES error code and message, truncated |
+| taskId | String | No | Absent for direct sends |
+| pathway | String | No | `scheduled` or `direct` |
+| ttl | Number | Yes | 180 days |
+
+`outcome` is one of `delivered` (SES accepted it), `skipped_unknown_type`, `skipped_no_address`,
+`skipped_suppressed`, `skipped_unsubscribed`, `skipped_precondition`, `failed_transient`
+(retried next sweep), `failed_permanent`. **No email addresses are stored here.**
+
+### email-suppressions
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| emailAddress | String | Yes | Partition key, lower-cased |
+| reason | String | Yes | `bounce` or `complaint` (aliased — reserved word) |
+| subType | String | No | SES `bounceSubType` / complaint feedback type |
+| sesMessageId | String | No | The message that bounced or was reported |
+| userId | String | No | From the send's `userId` message tag, when known |
+| source | String | Yes | `ses-feedback` or `ses-account-list` (backfill). Aliased — reserved word |
+| firstAt | String | Yes | ISO 8601, kept across repeats |
+| lastAt | String | Yes | ISO 8601 |
+
+Written from the SES feedback topic (hard bounces and complaints only — transient bounces are
+logged, not suppressed). Checked before EVERY send, transactional included. No TTL; a row is
+removed only by hand. Sparse `userId-index` for deletion.
+
+### email-preferences
+
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| userId | String | Yes | Partition key |
+| optedOut | Map | Yes | `{category: optedOutAtIso}` — the original time is kept on re-save |
+| optedOutAll | Boolean | Yes | Every content category, including ones added later |
+| updatedAt | String | Yes | ISO 8601 |
+| updatedVia | String | Yes | `one-click`, `preferences-page`, or `complaint` |
+
+No row means subscribed to everything. Written only by the public `/email/*` routes (signed
+token) and by complaints. Deliberately not on user-properties, so the app's sync cannot touch it.
+Transactional email (password reset, welcome) ignores it.
 
 ### generated-sessions — retry accounting
 

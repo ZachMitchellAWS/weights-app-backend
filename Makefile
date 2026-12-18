@@ -16,7 +16,7 @@
 #   5. make deploy-staging
 #   6. make test
 
-.PHONY: help venv install install-dev build-layer upload-email-templates-staging upload-email-templates-production bootstrap-staging bootstrap-production bootstrap-us-east-1 synth-staging synth-production diff-staging diff-production deploy-staging deploy-production destroy-staging destroy-production clear-staging-db clear-production-db save-user-staging load-user-staging load-power-user-staging deploy-website-cert-staging deploy-website-cert-production deploy-website-infra-staging deploy-website-infra-production deploy-website-staging deploy-website-production whitelist-ip-staging plot-activity plot-conversion test lint format clean
+.PHONY: help venv install install-dev build-layer upload-email-templates-staging upload-email-templates-production bootstrap-staging bootstrap-production bootstrap-us-east-1 synth-staging synth-production diff-staging diff-production deploy-staging deploy-production destroy-staging destroy-production clear-staging-db clear-production-db save-user-staging load-user-staging load-power-user-staging deploy-website-cert-staging deploy-website-cert-production deploy-website-infra-staging deploy-website-infra-production deploy-website-staging deploy-website-production whitelist-ip-staging deploy-web-infra-staging deploy-web-infra-production diff-web-staging update-lambda-adapter verify-lambda-adapter verify-web-origin plot-activity plot-conversion plot-paywalls subs activity onboarding email-report email-schedule show test lint format clean
 
 # Python command - use python3 for macOS/Linux compatibility
 PYTHON := python3
@@ -24,6 +24,12 @@ PIP := $(PYTHON) -m pip
 
 # Default target
 help:
+	@echo "Frequent (read-only reports; SINCE is a UTC instant on account creation):"
+	@echo "  make subs SINCE=2026-12-14T09:20           - Subscription status + conversion"
+	@echo "  make onboarding SINCE=2026-12-14T09:20     - Per-user onboarding engagement (default: last 7 days)"
+	@echo "  make activity                              - Per-user lift timelines PDF"
+	@echo "  make show                                  - Just the three lines above, as examples"
+	@echo ""
 	@echo "Available commands:"
 	@echo "  make venv                 - Create virtual environment (recommended)"
 	@echo "  make install              - Install CDK dependencies"
@@ -56,6 +62,12 @@ help:
 	@echo "  make deploy-website-staging            - Build React + sync to S3 + invalidate CloudFront"
 	@echo "  make deploy-website-production         - Build React + sync to S3 + invalidate (production)"
 	@echo "  make whitelist-ip-staging              - Whitelist your current IP on staging WAF"
+	@echo "  make deploy-web-infra-staging          - Deploy web stack (Next.js Lambda, CloudFront, sessions table)"
+	@echo "  make deploy-web-infra-production       - Deploy web stack to production (with confirmation)"
+	@echo "  make diff-web-staging                  - Diff the web stack against staging"
+	@echo "  make verify-web-origin ENV=staging     - Check the Function URL is private and signed POSTs work"
+	@echo "  make update-lambda-adapter VERSION=x.y.z - Re-vendor the Lambda Web Adapter (arm64)"
+	@echo "  make verify-lambda-adapter             - Check vendored adapter files against SHA256SUMS"
 	@echo "  make test                 - Run unit tests"
 	@echo "  make lint                 - Run linting (flake8, mypy)"
 	@echo "  make format               - Format code with black"
@@ -130,6 +142,8 @@ upload-email-templates-staging:
 	aws s3 sync email-templates/ s3://liftthebull-staging-email-templates/ \
 		--exclude "*" \
 		--include "*.html" \
+		--include "*.txt" \
+		--exclude "reference/*" \
 		--region us-west-1
 	@echo "Email templates uploaded successfully to liftthebull-staging-email-templates"
 
@@ -139,13 +153,15 @@ upload-email-templates-production:
 	aws s3 sync email-templates/ s3://liftthebull-production-email-templates/ \
 		--exclude "*" \
 		--include "*.html" \
+		--include "*.txt" \
+		--exclude "reference/*" \
 		--region us-west-1
 	@echo "Email templates uploaded successfully to liftthebull-production-email-templates"
 
 # Set CloudWatch log retention for staging (30 days)
 set-log-retention-staging:
 	@echo "Setting log retention to 30 days for staging..."
-	@for fn in auth checkin user entitlements insights email-processing website-support; do \
+	@for fn in auth checkin user entitlements insights email-processing website-support web-server; do \
 		echo "  /aws/lambda/liftthebull-staging-$$fn"; \
 		aws logs put-retention-policy \
 			--log-group-name /aws/lambda/liftthebull-staging-$$fn \
@@ -157,7 +173,7 @@ set-log-retention-staging:
 # Set CloudWatch log retention for production (90 days)
 set-log-retention-production:
 	@echo "Setting log retention to 90 days for production..."
-	@for fn in auth checkin user entitlements insights email-processing website-support; do \
+	@for fn in auth checkin user entitlements insights email-processing website-support web-server; do \
 		echo "  /aws/lambda/liftthebull-production-$$fn"; \
 		aws logs put-retention-policy \
 			--log-group-name /aws/lambda/liftthebull-production-$$fn \
@@ -263,6 +279,41 @@ system-snapshot:
 	@echo "Capturing system snapshot for $(or $(ENV),production) ($(or $(HOURS),24)h window)..."
 	$(PYTHON) scripts/system_snapshot.py --env $(or $(ENV),production) --hours $(or $(HOURS),24)
 
+# === FREQUENT ===============================================================
+# The reports run most often, under short names so they do not have to be looked up. All
+# read-only, production by default (ENV=staging to switch). SINCE / UNTIL are UTC instants
+# compared against each user's createdDatetime, half-open (>= SINCE, < UNTIL).
+#   make subs SINCE=2026-12-18T14:00
+#   make subs SINCE=2026-12-14T09:20 UNTIL=2026-12-18T14:00   # 1.2.1 cohort
+#   make onboarding SINCE=2026-12-18T14:00     # omit SINCE for the last 7 days
+#   make activity                                 # ARGS=--effort etc. pass straight through
+# Just the examples, to remember them by. Add a line here when a new one joins the list.
+show:
+	@echo "make onboarding SINCE=2026-12-18T14:00"
+	@echo "make subs SINCE=2026-12-18T14:00"
+	@echo "make subs SINCE=2026-12-14T09:20 UNTIL=2026-12-18T14:00    # 1.2.1 cohort"
+	@echo "make activity"
+
+subs:
+	$(PYTHON) scripts/report_subscription_status.py --env $(or $(ENV),production) \
+		$(if $(SINCE),--since $(SINCE)) $(if $(UNTIL),--until $(UNTIL)) $(ARGS)
+
+onboarding:
+	$(PYTHON) scripts/report_onboarding.py --env $(or $(ENV),production) \
+		$(if $(SINCE),--since $(SINCE)) $(if $(UNTIL),--until $(UNTIL)) $(ARGS)
+
+# Email service: what was sent/skipped, what is queued, suppressions and opt-outs. Read-only.
+email-report:
+	$(PYTHON) scripts/report_email.py --env $(or $(ENV),production) \
+		$(if $(SINCE),--since $(SINCE)) $(ARGS)
+
+# Queue an email type for users. DRY RUN unless ARGS includes --commit. Example:
+#   make email-schedule TYPE=sample-content ENV=staging ARGS="--user-id <uuid>"
+email-schedule:
+	$(PYTHON) scripts/schedule_emails.py --type $(TYPE) --env $(or $(ENV),production) $(ARGS)
+
+activity: plot-activity
+
 # Plot per-user lift activity: one row per user who has logged sets, most recent first.
 # Read-only; writes a single-page PDF into plots/.
 #   make plot-activity                   # production
@@ -281,6 +332,14 @@ plot-conversion:
 	@echo "Plotting rolling conversion for $(or $(ENV),production)..."
 	$(PYTHON) scripts/plot_conversion_trend.py --env $(or $(ENV),production) \
 		$(if $(INTERVAL),--interval-hours $(INTERVAL))
+
+# Conversion over time against the post-onboarding paywall that was live, plus the per-era table
+# the iOS Developer menu's "Paywall History" screen shows. Read-only; writes plots/*.pdf (+ .png).
+#   make plot-paywalls
+#   make plot-paywalls ARGS="--window 7 --since 2026-04-15"
+plot-paywalls:
+	$(PYTHON) scripts/plot_conversion_by_paywall.py --env $(or $(ENV),production) --png $(ARGS)
+	$(PYTHON) scripts/report_conversion_by_release.py --env $(or $(ENV),production)
 
 # Delete review user data from production (only this user, nothing else)
 # Override: make delete-review-user ENV=staging
@@ -340,6 +399,36 @@ deploy-website-infra-production:
 	@echo "Press Ctrl+C to cancel, or Enter to continue..."
 	@read confirm
 	cdk deploy liftthebull-production-website -c env=production
+
+# --- Web (Next.js on Lambda, services/web/) ------------------------------------------------
+# Infra only. The function's code and static assets are deployed from weights-app-web-frontend,
+# which finds the bucket/function/distribution through SSM (/liftthebull/<env>/web/*).
+# CDK deploys a byte-stable placeholder, so these targets never overwrite the deployed app.
+deploy-web-infra-staging: verify-lambda-adapter
+	cdk deploy liftthebull-staging-web -c env=staging --require-approval never
+
+deploy-web-infra-production: verify-lambda-adapter
+	@echo "WARNING: Deploying web infra to PRODUCTION!"
+	@echo "Press Ctrl+C to cancel, or Enter to continue..."
+	@read confirm
+	cdk deploy liftthebull-production-web -c env=production -c web=true
+
+diff-web-staging:
+	cdk diff liftthebull-staging-web -c env=staging
+
+# Post-deploy check of the origin lock: raw Function URL refused, unsigned POST refused,
+# POST carrying x-amz-content-sha256 accepted. Staging needs your IP on the WAF first.
+verify-web-origin:
+	$(PYTHON) scripts/verify_web_origin.py --env $(or $(ENV),staging)
+
+# Re-vendor the Lambda Web Adapter (committed under services/web/adapter/). Review and commit
+# the resulting VERSION / SHA256SUMS / SOURCE diff.
+update-lambda-adapter:
+	@test -n "$(VERSION)" || (echo "Usage: make update-lambda-adapter VERSION=x.y.z" && exit 1)
+	$(PYTHON) scripts/update_lambda_adapter.py --version $(VERSION)
+
+verify-lambda-adapter:
+	@$(PYTHON) scripts/update_lambda_adapter.py --verify
 
 # Build and deploy website to staging
 # Builds React app, syncs to S3, invalidates CloudFront cache

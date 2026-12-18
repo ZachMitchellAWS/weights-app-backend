@@ -228,10 +228,11 @@ def process_transactions(event: Dict[str, Any], user_id: str) -> Dict[str, Any]:
                     )
 
                     for transaction in transactions:
-                        _create_entitlement_grant(
+                        grant, created = _create_entitlement_grant(
                             user_id, transaction,
                             transaction_environment=transaction_environment,
                         )
+                        _welcome_if_first_grant(user_id, grant, created)
 
                 except Exception as e:
                     print(f"Error processing transaction {original_transaction_id}: {str(e)}")
@@ -336,10 +337,11 @@ def handle_apple_notification(event: Dict[str, Any]) -> Dict[str, Any]:
                 )
 
                 for transaction in transactions:
-                    _create_entitlement_grant(
+                    grant, created = _create_entitlement_grant(
                         user_id, transaction,
                         transaction_environment=transaction_environment,
                     )
+                    _welcome_if_first_grant(user_id, grant, created)
 
             except Exception as e:
                 print(f"Error fetching transaction history: {str(e)}")
@@ -355,6 +357,55 @@ def handle_apple_notification(event: Dict[str, Any]) -> Dict[str, Any]:
         traceback.print_exc()
         # Always return 200 to Apple
         return create_response(status_code=200, body={"message": "ok"})
+
+
+def _welcome_if_first_grant(user_id: str, grant: Optional[Dict[str, Any]], created: bool) -> None:
+    """Send the Welcome to Premium email when `grant` is the user's FIRST entitlement.
+
+    "First" means this call created the grant and it is now the earliest `startUtc` the user has,
+    so a trial start counts, while renewals, trial-to-paid conversions and re-subscribing after a
+    lapse never do. Sandbox grants count too (an owner decision: TestFlight purchases on
+    production get it).
+
+    THE EMAIL SERVICE ENFORCES "ONCE". The app's POST and Apple's server notification can both
+    create grants for one purchase, and a history batch can create a later grant before an
+    earlier one, so this can fire twice for one member. `SEND_ONCE` claims a marker before
+    sending and turns the second caller away.
+
+    Fire-and-forget (async invoke), and it never raises: an email problem must not fail, or slow
+    down, entitlement processing.
+    """
+    if not created or not grant:
+        return
+    try:
+        table = dynamodb.Table(os.environ['ENTITLEMENT_GRANTS_TABLE_NAME'])
+        earliest = table.query(
+            KeyConditionExpression=Key('userId').eq(user_id),
+            ScanIndexForward=True,
+            Limit=1,
+            ConsistentRead=True,
+            ProjectionExpression='startUtc',
+        ).get('Items', [])
+        if not earliest or earliest[0].get('startUtc') != grant.get('startUtc'):
+            return
+
+        email_lambda_arn = os.environ.get('EMAIL_LAMBDA_ARN')
+        if not email_lambda_arn:
+            print("Warning: EMAIL_LAMBDA_ARN not set, skipping welcome-premium email")
+            return
+        boto3.client('lambda').invoke(
+            FunctionName=email_lambda_arn,
+            InvocationType='Event',
+            Payload=json.dumps({
+                'invocationType': 'SEND_ONCE',
+                'userId': user_id,
+                'emailType': 'welcome-premium',
+            }).encode('utf-8'),
+        )
+        print(f"First grant for {user_id}: welcome-premium email requested")
+    except Exception as e:
+        print(f"welcome-premium trigger failed for {user_id}: {e}")
+        sentry_sdk.capture_exception(e)
 
 
 def _create_entitlement_grant(

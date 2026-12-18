@@ -23,6 +23,7 @@ from utils.jwt_utils import (
     validate_access_token,
     generate_access_token,
     get_token_expiration_time,
+    refresh_expiration_minutes_for,
 )
 from utils.password import hash_password, verify_password
 from utils.apple_auth import verify_apple_identity_token
@@ -49,6 +50,29 @@ def sanitise_app_version(raw: Any):
     if isinstance(raw, str) and 0 < len(raw) <= 32:
         return raw
     return None
+
+
+def _enqueue_new_user_series(lambda_client, email_lambda_arn: str, user_id: str) -> None:
+    """Ask the email service to queue the new-user email series. Fire-and-forget.
+
+    Auth never writes the email queue itself — the email service owns it, and keeping the table
+    out of auth's role keeps this Lambda's permissions (and its 20KB resource policy) small. The
+    series is defined in `services/email/lambda/utils/email_types.py` — today, the welcome
+    email 5 minutes out, which the email service sends only if the user is still free by then.
+    """
+    try:
+        lambda_client.invoke(
+            FunctionName=email_lambda_arn,
+            InvocationType='Event',
+            Payload=json.dumps({
+                'invocationType': 'ENQUEUE_SERIES',
+                'userId': user_id,
+                'series': 'new_user',
+            }),
+        )
+    except Exception as e:
+        # Never fails sign-up.
+        print(f"Error enqueueing new-user email series: {str(e)}")
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
@@ -268,29 +292,14 @@ def handle_create_user(event: Dict[str, Any]) -> Dict[str, Any]:
 
         print(f"Created user: {user_id} with email: {email_address}")
 
-        # Send welcome email asynchronously
+        # Queue the new-user email series — the welcome email, 5 minutes out, sent only if the user
+        # is still free by then. No longer sent immediately: see SERIES in
+        # services/email/lambda/utils/email_types.py.
         email_lambda_arn = os.environ.get("EMAIL_LAMBDA_ARN")
         if email_lambda_arn:
-            try:
-                lambda_client = boto3.client('lambda')
-                email_payload = {
-                    'emailAddress': email_address,
-                    'templateType': 'welcome',
-                    'variables': {}  # No variables needed for welcome email
-                }
-
-                lambda_client.invoke(
-                    FunctionName=email_lambda_arn,
-                    InvocationType='Event',  # Async invocation
-                    Payload=json.dumps(email_payload)
-                )
-                print(f"Welcome email Lambda invoked for user {user_id}")
-
-            except Exception as e:
-                print(f"Error invoking welcome email Lambda: {str(e)}")
-                # Don't fail user creation if email fails
+            _enqueue_new_user_series(boto3.client('lambda'), email_lambda_arn, user_id)
         else:
-            print("Warning: EMAIL_LAMBDA_ARN not set, skipping welcome email")
+            print("Warning: EMAIL_LAMBDA_ARN not set, skipping new-user email series")
 
         # Return success with real JWT tokens
         return create_response(
@@ -336,7 +345,8 @@ def handle_login(event: Dict[str, Any]) -> Dict[str, Any]:
     Request body:
         {
             "emailAddress": "user@example.com",
-            "password": "password123"
+            "password": "password123",
+            "clientType": "web"        # optional; only "web" is recognised (shorter refresh token)
         }
 
     Response:
@@ -346,8 +356,12 @@ def handle_login(event: Dict[str, Any]) -> Dict[str, Any]:
             "accessToken": "jwt-access-token",
             "refreshToken": "jwt-refresh-token",
             "accessTokenExpiresIn": 900,
-            "refreshTokenExpiresIn": 2592000
+            "refreshTokenExpiresIn": 604800   # WEB_REFRESH_TOKEN_EXPIRATION_MINUTES * 60 for "web"
         }
+
+    `clientType: "web"` is sent by the web server (weights-app-web-frontend), which keeps the tokens
+    server-side. It only ever shortens the refresh token; absent or any other value = unchanged
+    behaviour, which is what iOS gets.
 
     Args:
         event: API Gateway event
@@ -360,6 +374,7 @@ def handle_login(event: Dict[str, Any]) -> Dict[str, Any]:
         body = json.loads(event.get("body", "{}"))
         email_address = body.get("emailAddress")
         password = body.get("password")
+        refresh_minutes = refresh_expiration_minutes_for(body.get("clientType"))
 
         # Validate required fields
         if not email_address or not password:
@@ -436,7 +451,7 @@ def handle_login(event: Dict[str, Any]) -> Dict[str, Any]:
 
         # Password matches - generate new JWT token pair
         user_id = user.get("userId")
-        access_token, refresh_token = generate_token_pair(user_id, email_address)
+        access_token, refresh_token = generate_token_pair(user_id, email_address, refresh_minutes)
 
         print(f"User {user_id} logged in successfully")
 
@@ -449,7 +464,7 @@ def handle_login(event: Dict[str, Any]) -> Dict[str, Any]:
                 "accessToken": access_token,
                 "refreshToken": refresh_token,
                 "accessTokenExpiresIn": get_token_expiration_time("access"),
-                "refreshTokenExpiresIn": get_token_expiration_time("refresh")
+                "refreshTokenExpiresIn": refresh_minutes * 60
             }
         )
 
@@ -888,6 +903,7 @@ def handle_initiate_password_reset(event: Dict[str, Any]) -> Dict[str, Any]:
             lambda_client = boto3.client('lambda')
             email_payload = {
                 'emailAddress': email_address,
+                'userId': user_id,
                 'templateType': 'password-reset',
                 'variables': {
                     'PASSWORD_RESET_CODE': reset_code,
@@ -1319,24 +1335,11 @@ def handle_apple_signin(event: Dict[str, Any]) -> Dict[str, Any]:
             user_properties_table.put_item(Item=user_properties_item)
             print(f"Created user_properties for Apple user: {user_id}")
 
-        # Send welcome email
+        # Queue the new-user email series (the welcome email, 5 minutes out, free users only) —
+        # the same call the email sign-up path makes.
         email_lambda_arn = os.environ.get("EMAIL_LAMBDA_ARN")
         if email_lambda_arn:
-            try:
-                lambda_client = boto3.client('lambda')
-                email_payload = {
-                    'emailAddress': apple_email,
-                    'templateType': 'welcome',
-                    'variables': {}
-                }
-                lambda_client.invoke(
-                    FunctionName=email_lambda_arn,
-                    InvocationType='Event',
-                    Payload=json.dumps(email_payload)
-                )
-                print(f"Welcome email Lambda invoked for Apple user {user_id}")
-            except Exception as e:
-                print(f"Error invoking welcome email Lambda: {str(e)}")
+            _enqueue_new_user_series(boto3.client('lambda'), email_lambda_arn, user_id)
 
         access_token, refresh_token = generate_token_pair(user_id, apple_email)
         print(f"Apple Sign In: created new user {user_id} with email {apple_email}")

@@ -34,6 +34,12 @@ LAMBDA_RUNTIME_VERSION = "3.12"
 ACCESS_TOKEN_EXPIRATION_MINUTES = 15  # 15 minutes
 REFRESH_TOKEN_EXPIRATION_MINUTES = 10080  # 7 days (7 * 24 * 60)
 
+# Web (Next.js on Lambda — services/web/)
+WEB_LAMBDA_MEMORY_SIZE = 1024  # MB; Next.js server, more memory also means more CPU for SSR
+# Absolute cap on a web login (refresh token + session row). Far shorter than the iOS refresh
+# token on purpose: web sessions are revocable server-side, and this bounds a session-table leak.
+WEB_REFRESH_TOKEN_EXPIRATION_MINUTES = 20160  # 14 days (14 * 24 * 60)
+
 # Tags applied to all resources
 TAGS = {
     "Project": PROJECT_NAME,
@@ -48,3 +54,6 @@ TAGS = {
 # sweeps all 100 shards, which takes well under a second at current volume. Raise it only when
 # a single worker starts running long — more workers at zero volume is just more cold starts.
 NOTIFICATION_FANOUT_CONCURRENCY = 1
+
+# Email queue sweep workers (services/email). Same dial as the notifications one above.
+EMAIL_FANOUT_CONCURRENCY = 1
