@@ -28,8 +28,8 @@
 ### Token Types
 | Token | Expiry | Purpose |
 |-------|--------|---------|
-| Access Token | 15 minutes | Used in `Authorization` header for protected endpoints |
-| Refresh Token | 30 days | Used to obtain new access tokens without re-login |
+| Access Token | 15 min (staging) / 60 min (production) | Used in `Authorization` header for protected endpoints |
+| Refresh Token | 7 days (staging) / 10 years (production); 14 days for `clientType: "web"` logins | Used to obtain new access tokens without re-login |
 
 ### Authentication Flow
 1. **Login/Create Account** → Receive both tokens

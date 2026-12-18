@@ -1,0 +1,4 @@
+architecture: arm64
+image: public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0-aarch64
+image_manifest_digest: sha256:98d6d1dc9ad3f18c6af7baaa397fb033a57d82f5bffb58ff33bef1c2e1f4f0fe
+bootstrap: https://raw.githubusercontent.com/aws/aws-lambda-web-adapter/v1.1.0/layer/bootstrap

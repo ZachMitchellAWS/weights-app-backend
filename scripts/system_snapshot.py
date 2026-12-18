@@ -51,6 +51,10 @@ DYNAMO_TABLES = [
     "subscription-events",
     "insight-tasks",
     "insights-cache",
+    "email-tasks",
+    "email-log",
+    "email-suppressions",
+    "email-preferences",
 ]
 
 # ─── Helpers ───────────────────────────────────────────────────────────────────

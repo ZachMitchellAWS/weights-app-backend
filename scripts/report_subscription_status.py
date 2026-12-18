@@ -64,6 +64,7 @@ from botocore.exceptions import ClientError, NoCredentialsError
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.plot_user_lift_timelines import (  # noqa: E402
+    FUNDAMENTAL_NAMES_BY_ID,
     REGION,
     parse_dt,
     scan_users,
@@ -98,6 +99,17 @@ ONBOARDING_FLAG_SHIPPED = datetime(2026, 8, 1)
 
 TRIAL_MAX_DAYS = 14
 PAID_MIN_DAYS = 28
+
+# Seconds across the five baseline sets for an unlock to count as QUALIFIED.
+#
+# Must stay in step with `CheckInView.qualifiedUnlockMinSpanSeconds` on iOS, which gates the
+# `starting_tier_unlocked_qualified` Firebase event. Two copies of one threshold is a
+# liability, but the alternative is the backend not being able to answer "how many of these
+# would Google have counted" at all.
+#
+# 90s excludes the runs that are not physically a workout — the fastest observed is 39s with
+# 5-15s between five different lifts — while keeping ~75% of unlockers.
+QUALIFIED_UNLOCK_MIN_SPAN_SECONDS = 90
 
 # Display order. ON TRIAL and PREMIUM are the answer to the question; the rest is context.
 STATUS_ORDER = ["ON TRIAL", "PREMIUM", "TRIAL LAPSED", "CHURNED", "UNKNOWN"]
@@ -223,9 +235,9 @@ def classify(grants, now):
     latest = latest_grant(grants)
     end = parse_dt(latest.get("endUtc"))
     latest_span = span_days(latest)
-    product = str(latest.get("productId", ""))
-    # "com.weightapp.premium.yearly.3999" -> "yearly"
-    short_product = product.split(".")[-2] if product.count(".") >= 2 else product
+    # "com.weightapp.premium.yearly.3999" -> "yearly $39.99". Price-qualified for the same
+    # reason `product_of` is: three yearly SKUs are live and the bare tier pools them.
+    short_product = product_of(latest)
 
     active = end is not None and end > now
 
@@ -265,12 +277,87 @@ def ratio(numerator, denominator):
 
 
 def product_of(grant) -> str:
-    """`yearly` / `monthly` from the product id, or `?`."""
+    """A PRICE-QUALIFIED tier from the product id, e.g. `yearly $59.99`.
+
+    WHY NOT JUST `yearly`. It used to return `pid.split(".")[-2]`, which was right while there
+    was exactly one yearly SKU. There are now three live at once — `.3999` (legacy, grandfathered),
+    `.5999` (introductory) and `.8999` (standard) — and all three split to the bare word
+    `yearly`, so this report would have silently averaged their conversion rates into one
+    number. That is the specific question the repricing exists to answer, so pooling them makes
+    the report worse than useless: confidently wrong.
+
+    The price is embedded in the identifier by convention (see `SubscriptionConfig.swift`), so it
+    can be read straight off rather than mapped through a table that would need updating.
+    """
     pid = str(grant.get("productId", ""))
-    return pid.split(".")[-2] if pid.count(".") >= 2 else "?"
+    parts = pid.split(".")
+    if len(parts) < 2:
+        return "?"
+    tier, cents = parts[-2], parts[-1]
+    if not cents.isdigit():
+        # Pre-repricing identifiers had no price suffix (`com.weightapp.premium.yearly`). None
+        # should survive in live data, but reporting the bare tier beats dropping the row.
+        return cents if cents in ("yearly", "monthly") else tier
+    return f"{tier} ${int(cents) / 100:,.2f}"
 
 
-def activation_stats(cohort_ids, props_by_user, oldest_created=None):
+def product_sort_key(prod: str):
+    """Monthly tiers first, then yearly, each cheapest-first. Keeps the report stable across
+    runs and groups the thing being compared next to what it is being compared against."""
+    tier, _, price = prod.partition(" $")
+    try:
+        amount = float(price.replace(",", ""))
+    except ValueError:
+        amount = float("inf")
+    return (0 if tier == "monthly" else 1 if tier == "yearly" else 2, amount, prod)
+
+
+def baseline_spans(dynamodb, env: str) -> dict:
+    """-> {userId: span_seconds} across the five fundamental baseline sets.
+
+    NOTE for callers: do not bind this to a local named `spans`. `classify()` returns a
+    grant-duration LIST under that name and the per-user loop rebinds it, which silently
+    replaced this dict with an empty one and reported 0% qualified for everybody.
+
+    Mirrors `CheckInView.baselineTiming()` on iOS deliberately, including its FIRST-BASELINE-
+    PER-LIFT rule: a re-logged baseline would otherwise contribute twice and stretch the span,
+    which would make a click-through look deliberate — the one direction this must not fail in.
+
+    Absent from the result when a user has fewer than five fundamental baselines, which reads
+    as "cannot qualify" rather than defaulting to zero.
+    """
+    table = dynamodb.Table(table_name(env, "lift-sets"))
+    first_per_lift: dict = {}
+    kwargs = {"ProjectionExpression":
+              "userId, exerciseId, createdDatetime, isBaselineSet, deleted"}
+    while True:
+        resp = table.scan(**kwargs)
+        for s in resp.get("Items", []):
+            if s.get("deleted") or not s.get("isBaselineSet"):
+                continue
+            eid = str(s.get("exerciseId"))
+            if eid not in FUNDAMENTAL_NAMES_BY_ID:
+                continue
+            t = parse_dt(s.get("createdDatetime"))
+            if t is None:
+                continue
+            per = first_per_lift.setdefault(s["userId"], {})
+            if eid not in per or t < per[eid]:
+                per[eid] = t
+        if "LastEvaluatedKey" not in resp:
+            break
+        kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
+
+    spans = {}
+    for uid, per in first_per_lift.items():
+        if len(per) < 5:
+            continue
+        times = sorted(per.values())
+        spans[uid] = (times[-1] - times[0]).total_seconds()
+    return spans
+
+
+def activation_stats(cohort_ids, props_by_user, oldest_created=None, spans=None):
     """How far users get before money is involved. Both ratios are over the whole cohort.
 
     `hasCompletedOnboarding` is only ever written TRUE — nothing sets it false — so absent
@@ -284,12 +371,23 @@ def activation_stats(cohort_ids, props_by_user, oldest_created=None):
     """
     onboarded = sum(1 for uid in cohort_ids
                     if (props_by_user.get(uid) or {}).get("hasCompletedOnboarding") is True)
-    tier = sum(1 for uid in cohort_ids
-               if (props_by_user.get(uid) or {}).get("hasMetStrengthTierConditions") is True)
+    unlocked = [uid for uid in cohort_ids
+                if (props_by_user.get(uid) or {}).get("hasMetStrengthTierConditions") is True]
+    spans = spans or {}
+    # Counted over UNLOCKED users, not the whole cohort: the question "how many of these
+    # unlocks look deliberate" is only askable of an unlock. Someone who never unlocked is
+    # not an unqualified unlock, they are a different drop-off entirely.
+    qualified = sum(1 for uid in unlocked
+                    if spans.get(uid, 0) >= QUALIFIED_UNLOCK_MIN_SPAN_SECONDS)
+    # An unlock we cannot score — fewer than five baselines on record, so the span is
+    # unknowable. Reported rather than silently folded into "not qualified".
+    unmeasured = sum(1 for uid in unlocked if uid not in spans)
     return {
         "total": len(cohort_ids),
         "onboarded": onboarded,
-        "tier_unlocked": tier,
+        "tier_unlocked": len(unlocked),
+        "tier_qualified": qualified,
+        "tier_unmeasured": unmeasured,
         "oldest_created": oldest_created,
     }
 
@@ -309,16 +407,21 @@ def conversion_stats(cohort_ids, grants_by_user, now, renewal=None):
                  ceiling if every undecided trial converts. The gap between the two is the
                  amount of the number that is still hope rather than fact.
 
-    MONTHLY HAS NO TRIAL (`trialEligibleProduct = yearlyProductId` in SubscriptionConfig.swift),
+    MONTHLY HAS NO TRIAL (`trialEligibleProductIds` is yearly-only in SubscriptionConfig.swift),
     so its projected always equals its confirmed. That is reported rather than hidden: an
     always-equal pair is information about the product, not a bug in the report.
     """
     renewal = renewal or {}
     total = len(cohort_ids)
     trial_starters = set()
-    paid = {"yearly": set(), "monthly": set()}
-    pending = {"yearly": set(), "monthly": set()}
-    cancelled = {"yearly": set(), "monthly": set()}
+    # DISCOVERED, not hardcoded. These were three fixed `{"yearly", "monthly"}` dicts, and the
+    # `if prod not in paid: continue` guards below meant any identifier they did not anticipate
+    # was silently dropped from the report entirely — so adding a SKU would have quietly shrunk
+    # the denominator rather than erroring.
+    paid = defaultdict(set)
+    pending = defaultdict(set)
+    cancelled = defaultdict(set)
+    seen_products = set()
 
     for uid in cohort_ids:
         grants = grants_by_user.get(uid) or []
@@ -329,8 +432,7 @@ def conversion_stats(cohort_ids, grants_by_user, now, renewal=None):
             if span is None:
                 continue
             prod = product_of(g)
-            if prod not in paid:
-                continue
+            seen_products.add(prod)
             if span >= PAID_MIN_DAYS:
                 paid[prod].add(uid)
             elif span <= TRIAL_MAX_DAYS:
@@ -342,8 +444,9 @@ def conversion_stats(cohort_ids, grants_by_user, now, renewal=None):
         # Still running, still a trial, and they have not switched auto-renew off. A cancelled
         # trial is already decided, so it is not pending — counting it would make `projected`
         # a projection of something we know will not happen.
+        seen_products.add(prod)
         auto_renew = renewal.get(str(latest.get("originalTransactionId", "")))
-        if (prod in pending and span is not None and span <= TRIAL_MAX_DAYS
+        if (span is not None and span <= TRIAL_MAX_DAYS
                 and end and end > now and auto_renew != "off"):
             pending[prod].add(uid)
 
@@ -351,7 +454,7 @@ def conversion_stats(cohort_ids, grants_by_user, now, renewal=None):
         # Counted on the LATEST grant only: an old cancellation followed by resubscribing is
         # not a current cancellation, and `renewal` is already keyed per subscription so a
         # later purchase carries its own state.
-        if prod in cancelled and auto_renew == "off":
+        if auto_renew == "off":
             cancelled[prod].add(uid)
 
     return {
@@ -367,7 +470,7 @@ def conversion_stats(cohort_ids, grants_by_user, now, renewal=None):
                 # different question from the population-wide percentage next to it.
                 "reached": len(paid[prod] | pending[prod] | cancelled[prod]),
             }
-            for prod in ("yearly", "monthly")
+            for prod in sorted(seen_products, key=product_sort_key)
         },
     }
 
@@ -417,6 +520,16 @@ def print_report(rows, stats, env, since, include_sandbox, grant_count, act=None
         print(f"Activation  —  of the full population ({n} users)\n")
         print(f"  {'completed onboarding':26s}{ratio(act['onboarded'], n)}")
         print(f"  {'unlocked strength tier':26s}{ratio(act['tier_unlocked'], n)}")
+        # Denominator is UNLOCKERS, not the cohort — deliberately different from the two
+        # lines above, and labelled so the shift is visible rather than assumed.
+        unlocked = act["tier_unlocked"]
+        if unlocked:
+            print(f"  {'  ...qualified (>=' + str(int(QUALIFIED_UNLOCK_MIN_SPAN_SECONDS)) + 's)':26s}"
+                  f"{ratio(act['tier_qualified'], unlocked)}   of unlockers")
+            if act["tier_unmeasured"]:
+                print(f"  {'':26s}note: {act['tier_unmeasured']} unlock(s) have fewer than 5 "
+                      f"baseline sets on record and cannot be scored;")
+                print(f"  {'':26s}      they are counted as not qualified.")
         # `hasCompletedOnboarding` shipped mid-life and was never backfilled, so an all-time
         # run counts pre-feature accounts as drop-offs. Flag it only when the cohort is old
         # enough for that to be happening.
@@ -432,15 +545,15 @@ def print_report(rows, stats, env, since, include_sandbox, grant_count, act=None
     print()
     print(f"  {'':26s}{'confirmed':>16s}   {'if pending convert':>18s}   "
           f"{'cancelled':>16s}")
-    for prod in ("yearly", "monthly"):
+    for prod in stats["products"]:
         d = stats["products"][prod]
         note = ""
-        if d["pending"] == 0 and prod == "monthly":
+        if d["pending"] == 0 and prod.startswith("monthly"):
             note = "   (no trial — nothing pending)"
         print(f"  {prod + ' → paid':26s}{ratio(d['confirmed'], n):>16s}   "
               f"{ratio(d['projected'], n):>18s}   {ratio(d['cancelled'], n):>16s}{note}")
     print()
-    for prod in ("yearly", "monthly"):
+    for prod in stats["products"]:
         d = stats["products"][prod]
         if d["reached"]:
             print(f"  {prod + ' churn':26s}{ratio(d['cancelled'], d['reached'])}"
@@ -527,6 +640,9 @@ def main():
         renewal = auto_renew_state(dynamodb, args.env)
         props_by_user = {p["userId"]: p
                          for p in scan_table(dynamodb, table_name(args.env, "user-properties"))}
+        # Only needed for the qualified-unlock line. Largest table in the system, but
+        # projected down to four attributes.
+        baseline_span_by_user = baseline_spans(dynamodb, args.env)
     except NoCredentialsError:
         print("No AWS credentials found.", file=sys.stderr)
         return 1
@@ -559,7 +675,8 @@ def main():
     cohort_ids = {u["userId"] for u in users}
     stats = conversion_stats(cohort_ids, grants_by_user, now, renewal)
     oldest = min((u["created"] for u in users if u["created"]), default=None)
-    act = activation_stats(cohort_ids, props_by_user, oldest)
+    act = activation_stats(cohort_ids, props_by_user, oldest,
+                           spans=baseline_span_by_user)
     grant_count = sum(len(grants_by_user.get(u["userId"], [])) for u in users)
     print_report(rows, stats, args.env, since, args.include_sandbox, grant_count, act,
                  until=until,

@@ -32,7 +32,7 @@ Creates a new user account.
   "accessToken": "jwt...",
   "refreshToken": "jwt...",
   "accessTokenExpiresIn": 900,
-  "refreshTokenExpiresIn": 2592000
+  "refreshTokenExpiresIn": 604800
 }
 ```
 
@@ -62,6 +62,12 @@ Authenticates existing user.
 }
 ```
 
+| Field | Type | Description |
+|-------|------|-------------|
+| `emailAddress` | string | Required |
+| `password` | string | Required |
+| `clientType` | string | **Optional. iOS does not send it.** Only `"web"` is recognised: the refresh token then lasts `WEB_REFRESH_TOKEN_EXPIRATION_MINUTES` (14 days) instead of the default. Any other value, or no field, means the default. It can only shorten a token. Sent by the web server (`weights-app-web-frontend`), which keeps tokens server-side. |
+
 **Response (200):**
 ```json
 {
@@ -70,9 +76,11 @@ Authenticates existing user.
   "accessToken": "jwt...",
   "refreshToken": "jwt...",
   "accessTokenExpiresIn": 900,
-  "refreshTokenExpiresIn": 2592000
+  "refreshTokenExpiresIn": 604800
 }
 ```
+
+`refreshTokenExpiresIn` reflects the lifetime actually issued, so it is `1209600` for `clientType: "web"`.
 
 ---
 
@@ -100,7 +108,7 @@ Obtains new access token using refresh token.
 ---
 
 ## POST /auth/logout
-Invalidates refresh token.
+Acknowledges a logout. **It does not invalidate anything server-side.**
 
 **Auth:** API Key + Access Token
 
@@ -114,9 +122,9 @@ Invalidates refresh token.
 ```
 
 **Behavior:**
-- Stateless: signals client to discard tokens locally
-- Refresh token remains technically valid until 30-day expiry
-- Client should clear stored tokens on logout
+- Stateless: tokens are never stored by the backend, so nothing is revoked
+- The refresh token remains valid until its own `exp`
+- Client must clear stored tokens on logout
 
 ---
 

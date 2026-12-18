@@ -22,7 +22,8 @@ converting, and only pages 2 and 3 can say which.
 YEARLY ONLY on the paid side -- a monthly subscription counts as "still free", deliberately,
 because the yearly plan is the one with a trial in front of it and so the one this funnel is
 about. Trials need no product filter: every trial grant in the table is yearly, because yearly
-is the only trial-eligible product.
+is the only trial-eligible product. All three yearly price points count equally; see the note
+at the `productId` filter and the era boundary that separates them.
 
 The point of sampling hourly rather than quoting today's number is that a single value cannot
 answer "is this getting better?". The shape can.
@@ -141,6 +142,22 @@ ERAS = [
     # Dated from the first App Store signup on it, NOT the first 1.1.5 signup overall:
     # TestFlight testers were on 1.1.5 hours earlier, and they are not ad traffic.
     ("v1.1.5", "2026-10-01T16:16:30.571"),
+    # ---------------------------------------------------------------------------------- #
+    # ADD AN ERA HERE WHEN THE REPRICING SHIPS. Not done yet because the boundary is the
+    # release instant, which does not exist until it does — and a guessed date is worse than
+    # a missing one, because the chart would confidently attribute a shift to the wrong cause.
+    #
+    # Yearly goes $39.99 -> $59.99 introductory / $89.99 standard, and monthly $4.99 ->
+    # $12.99. That is the largest single change to this funnel since it started being
+    # measured, so every rate on every page of this chart becomes a new series at that point.
+    # Pre-boundary numbers are not a baseline for post-boundary numbers; they are a different
+    # product at a different price.
+    #
+    # Date it from the first App Store signup on the release, NOT the first signup overall —
+    # TestFlight testers arrive hours earlier and are not ad traffic. Same rule as v1.1.5.
+    #
+    #   ("Repricing $59.99/$89.99", "<first App Store signup on the release>"),
+    # ---------------------------------------------------------------------------------- #
 ]
 
 RATE_COLOUR = "#4C78A8"
@@ -212,6 +229,13 @@ def scan_grants(dynamodb, env: str):
             span = (end - start).total_seconds() / 86400.0
             if span <= TRIAL_MAX_DAYS:
                 trials[g["userId"]].append(start)
+            # SUBSTRING MATCH, SPANNING ALL YEARLY SKUS DELIBERATELY. There are three live
+            # ($39.99 legacy, $59.99 introductory, $89.99 standard) and a conversion at any of
+            # them is a conversion — this page answers "did they start paying", not "what did
+            # they pay". The price they paid is a different question, and it is
+            # `report_subscription_status.py` that answers it: `product_of` there buckets per
+            # price point. What separates the price regimes HERE is the era boundary, which is
+            # why one has to be added at release; see `ERAS`.
             elif span >= PAID_MIN_DAYS and "yearly" in str(g.get("productId", "")).lower():
                 paid[g["userId"]].append(start)
         if "LastEvaluatedKey" not in resp:

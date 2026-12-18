@@ -43,9 +43,10 @@ UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 # is declared. Keep this list in sync with the CDK stacks under
 # services/*/infrastructure/.
 #
-# `index` is for the one table NOT partitioned by userId: queries go through the
-# named GSI, while deletes still use the table's own key. That works because the
-# index projects ALL, so the base-table key attributes come back with each item.
+# `index` is for tables NOT partitioned by userId: queries go through the named
+# GSI, while deletes still use the table's own key. That works because every GSI
+# projects at least the base-table key attributes (ALL and KEYS_ONLY both do), so
+# they come back with each item.
 #
 # Excluded intentionally:
 #   - support-tickets   (PK=ticketId, not userId)
@@ -77,6 +78,18 @@ TABLES: List[Tuple[str, str, Optional[str], str, Optional[str]]] = [
     # Partitioned by `shard`, not userId — queried through its GSI, deleted by its own key.
     # Leaving a queued task behind would fire a push at an account that no longer exists.
     ("notification-tasks",        "shard",  "dueAtTaskId",     "notifications", "userId-index"),
+    # Email service (services/email). The queue and the suppression list are not partitioned by
+    # user, so both go through their userId GSIs. A suppression row holds the person's ADDRESS,
+    # which is exactly what a deletion request is about; it only matches if SES reported a
+    # bounce or complaint while the row knew its userId. Queued emails must go, or the sweep
+    # would mail an account that no longer exists.
+    ("email-tasks",               "shard",  "dueAtTaskId",     "email",        "userId-index"),
+    ("email-log",                 "userId", "sentAtTaskId",    "email",        None),
+    ("email-preferences",         "userId", None,              "email",        None),
+    ("email-suppressions",        "emailAddress", None,        "email",        "userId-index"),
+    # Web sign-in sessions, keyed by the hash of the cookie value. Deleting them signs the user
+    # out of the website everywhere; their tokens exist nowhere else.
+    ("web-sessions",              "sessionIdHash", None,       "web",          "userId-index"),
 ]
 
 
@@ -90,7 +103,7 @@ def query_all_items(table, pk_name: str, user_id: str,
 
     With `index`, the lookup goes through that GSI on `userId` instead of the table's own
     partition key — for tables not partitioned by user. The returned items still carry the
-    base-table key attributes (the indexes used here project ALL), so `delete_items` can key
+    base-table key attributes (every GSI projects them), so `delete_items` can key
     off them unchanged.
     """
     # Always match on userId: when querying an index that IS the key, and when querying the

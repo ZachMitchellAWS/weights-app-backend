@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A sample from Lift the Bull</title>
+</head>
+<!-- STAGING-ONLY SAMPLE (email type `sample-content`, category training_tips). Exists to prove the
+     content path end to end: the injected unsubscribe footer at {{EMAIL_FOOTER}}, the RFC 8058
+     List-Unsubscribe headers, the preference check and the content config set. The registry
+     refuses to send it in production. Copy it as the starting point for a real content email,
+     keeping the {{EMAIL_FOOTER}} placeholder (without it the footer goes just before </body>). -->
+<body style="margin: 0; padding: 0; background-color: #121212; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #121212;">
+        <tr>
+            <td align="center" style="padding: 40px 20px 8px 20px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 520px; background-color: #1A1A1A; border-radius: 16px; border: 1px solid rgba(255,200,80,0.15);">
+
+                    <tr>
+                        <td align="center" style="padding: 40px 40px 0 40px;">
+                            <p style="margin: 12px 0 0 0; font-size: 18px; font-weight: 700; letter-spacing: 4px; color: #FFC850; text-transform: uppercase;">LIFT THE BULL</p>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td align="center" style="padding: 32px 40px 0 40px;">
+                            <h1 style="margin: 0; font-size: 26px; font-weight: 700; color: #FFFFFF;">A sample content email</h1>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding: 20px 40px 32px 40px;">
+                            <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.75);">
+                                This is a test of the content email path. If you are reading it, the queue, the template and the content configuration set all worked.
+                            </p>
+                            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.75);">
+                                The link below, and your mail app&rsquo;s own Unsubscribe button, should both work.
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td align="center">{{EMAIL_FOOTER}}</td>
+        </tr>
+    </table>
+</body>
+</html>

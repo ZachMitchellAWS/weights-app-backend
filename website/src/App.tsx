@@ -7,6 +7,7 @@ import Privacy from "./pages/Privacy";
 import Support from "./pages/Support";
 import AppRedirect from "./pages/AppRedirect";
 import AndroidInterest from "./pages/AndroidInterest";
+import EmailPreferences from "./pages/EmailPreferences";
 
 function App() {
   const [searchParams] = useSearchParams();
@@ -23,6 +24,7 @@ function App() {
           <Route path="/support" element={<Support />} />
           <Route path="/app" element={<AppRedirect />} />
           <Route path="/android" element={<AndroidInterest />} />
+          <Route path="/email/preferences" element={<EmailPreferences />} />
         </Routes>
       </main>
       {!embedded && <Footer />}

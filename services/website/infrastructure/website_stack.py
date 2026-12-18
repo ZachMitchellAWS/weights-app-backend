@@ -36,6 +36,7 @@ class WebsiteStack(Stack):
         config,
         api: apigateway.RestApi,
         web_acl_arn: str = None,
+        email_function: lambda_.IFunction = None,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -45,6 +46,7 @@ class WebsiteStack(Stack):
         self.config = config
         self.api = api
         self.web_acl_arn = web_acl_arn
+        self.email_function = email_function
 
         self.website_bucket = self._create_s3_bucket()
         self.distribution = self._create_cloudfront_distribution()
@@ -55,6 +57,7 @@ class WebsiteStack(Stack):
         self.support_function = self._create_support_lambda()
         self.android_interest_function = self._create_android_interest_lambda()
         self._create_api_route()
+        self._create_email_routes()
 
     def _create_s3_bucket(self) -> s3.Bucket:
         """Create private S3 bucket for website static files."""
@@ -296,3 +299,29 @@ class WebsiteStack(Stack):
             apigateway.LambdaIntegration(self.android_interest_function, proxy=True),
             api_key_required=False,
         )
+
+    def _create_email_routes(self) -> None:
+        """Public unsubscribe routes, served by the EMAIL service's Lambda.
+
+        Here rather than in the email stack because that stack is created before auth (auth
+        invokes it) and so cannot take the API; this stack already holds the API and already
+        hosts the other public, unauthenticated routes. The preferences PAGE is the SPA's
+        `/email/preferences`; these are what it — and Gmail/Yahoo's one-click — call.
+
+        No API key and no authorizer: a signed token in `?t=` is the only credential, verified by
+        the email Lambda. See `services/email/lambda/utils/unsubscribe_tokens.py`.
+
+          POST /email/unsubscribe    RFC 8058 one-click, from the List-Unsubscribe header
+          GET  /email/preferences    current choices (reads only — link scanners prefetch)
+          POST /email/preferences    save choices
+        """
+        if self.email_function is None:
+            return
+        integration = apigateway.LambdaIntegration(self.email_function, proxy=True)
+        email_resource = self.api.root.add_resource("email")
+        email_resource.add_resource("unsubscribe").add_method(
+            "POST", integration, api_key_required=False,
+        )
+        preferences = email_resource.add_resource("preferences")
+        preferences.add_method("GET", integration, api_key_required=False)
+        preferences.add_method("POST", integration, api_key_required=False)

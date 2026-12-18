@@ -269,6 +269,8 @@ class AuthStack(Stack):
                 # Token expiration (environment-specific)
                 "ACCESS_TOKEN_EXPIRATION_MINUTES": str(self.config.ACCESS_TOKEN_EXPIRATION_MINUTES),
                 "REFRESH_TOKEN_EXPIRATION_MINUTES": str(self.config.REFRESH_TOKEN_EXPIRATION_MINUTES),
+                # Shorter refresh lifetime for logins sending `clientType: "web"` (the web server)
+                "WEB_REFRESH_TOKEN_EXPIRATION_MINUTES": str(self.config.WEB_REFRESH_TOKEN_EXPIRATION_MINUTES),
                 # Email Lambda ARN will be added after email stack is created
             },
         )

@@ -1,8 +1,9 @@
 """JWT token generation and validation utilities.
 
 Security best practices implemented:
-- Short-lived access tokens (15 minutes)
-- Environment-specific refresh tokens (staging: 5 min, production: 30 days)
+- Short-lived access tokens (env-specific: staging 15 min, production 60 min)
+- Environment-specific refresh tokens (staging: 7 days, production: 10 years)
+- Shorter refresh tokens for the web client (`clientType: "web"` on /auth/login): 14 days
 - Secret key from SSM Parameter Store
 - Proper JWT claims (sub, exp, iat, type)
 - Signature validation
@@ -27,6 +28,17 @@ from utils.ssm import get_jwt_secret_key
 # Token expiration times (environment-specific, set via Lambda env vars)
 ACCESS_TOKEN_EXPIRATION_MINUTES = int(os.environ.get("ACCESS_TOKEN_EXPIRATION_MINUTES", 15))
 REFRESH_TOKEN_EXPIRATION_MINUTES = int(os.environ.get("REFRESH_TOKEN_EXPIRATION_MINUTES", 10080))
+# The web server (weights-app-web-frontend) holds refresh tokens server-side and asks for these
+# shorter ones. Never longer than the default: a caller can only opt into a *shorter* lifetime.
+WEB_REFRESH_TOKEN_EXPIRATION_MINUTES = min(
+    int(os.environ.get("WEB_REFRESH_TOKEN_EXPIRATION_MINUTES", 20160)), REFRESH_TOKEN_EXPIRATION_MINUTES
+)
+WEB_CLIENT_TYPE = "web"
+
+
+def refresh_expiration_minutes_for(client_type: Optional[str]) -> int:
+    """Refresh-token lifetime for a login's optional `clientType`. Anything but "web" gets the default."""
+    return WEB_REFRESH_TOKEN_EXPIRATION_MINUTES if client_type == WEB_CLIENT_TYPE else REFRESH_TOKEN_EXPIRATION_MINUTES
 
 # JWT Algorithm
 ALGORITHM = "HS256"
@@ -83,7 +95,7 @@ def generate_access_token(user_id: str, email_address: str) -> str:
     return token
 
 
-def generate_refresh_token(user_id: str) -> str:
+def generate_refresh_token(user_id: str, expiration_minutes: Optional[int] = None) -> str:
     """
     Generate a long-lived refresh token.
 
@@ -97,6 +109,8 @@ def generate_refresh_token(user_id: str) -> str:
 
     Args:
         user_id: User's unique identifier
+        expiration_minutes: lifetime override (see refresh_expiration_minutes_for); default
+            REFRESH_TOKEN_EXPIRATION_MINUTES
 
     Returns:
         Encoded JWT refresh token
@@ -107,7 +121,7 @@ def generate_refresh_token(user_id: str) -> str:
     secret_key = get_secret_key()
 
     now = datetime.utcnow()
-    expiration = now + timedelta(minutes=REFRESH_TOKEN_EXPIRATION_MINUTES)
+    expiration = now + timedelta(minutes=expiration_minutes or REFRESH_TOKEN_EXPIRATION_MINUTES)
 
     payload = {
         "sub": user_id,                    # Subject: user ID
@@ -120,13 +134,16 @@ def generate_refresh_token(user_id: str) -> str:
     return token
 
 
-def generate_token_pair(user_id: str, email_address: str) -> Tuple[str, str]:
+def generate_token_pair(
+    user_id: str, email_address: str, refresh_expiration_minutes: Optional[int] = None
+) -> Tuple[str, str]:
     """
     Generate both access and refresh tokens.
 
     Args:
         user_id: User's unique identifier
         email_address: User's email address
+        refresh_expiration_minutes: optional refresh-token lifetime override
 
     Returns:
         Tuple of (access_token, refresh_token)
@@ -135,7 +152,7 @@ def generate_token_pair(user_id: str, email_address: str) -> Tuple[str, str]:
         ValueError: If JWT_SECRET_KEY is not set
     """
     access_token = generate_access_token(user_id, email_address)
-    refresh_token = generate_refresh_token(user_id)
+    refresh_token = generate_refresh_token(user_id, refresh_expiration_minutes)
     return access_token, refresh_token
 
 
