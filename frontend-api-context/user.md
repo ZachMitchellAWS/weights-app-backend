@@ -53,6 +53,7 @@ Updates user properties. Partial updates supported - only include fields you wan
 | `language` | string \| null | Device language code, e.g. `"en"` (max 16 chars) |
 | `latestAppVersion` | string \| null | Most recent app version seen, e.g. `"1.1.6"` (max 32 chars). Push-only — never returned in the app's decoded response model |
 | `hasCompletedOnboarding` | boolean | Set `true` when the user finishes onboarding |
+| `firstLiftTabSeenAt` | string | UTC timestamp (max 40 chars) of a new user's first Lift tab after onboarding. Push-only and **write-once**: later values are ignored; `null` or a non-string is a 400. Only sent by an install that just completed onboarding |
 | `hasMetStrengthTierConditions` | boolean | Strength-tier journey completion |
 | `apnsDeviceToken` | string \| null | APNs push token (max 200 chars) |
 

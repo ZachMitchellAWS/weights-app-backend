@@ -84,10 +84,14 @@ from scripts.plot_user_lift_timelines import (  # noqa: E402
 # grant. Everyone else counts, including friends and family — they paid.
 #
 # Matching is by SUBSTRING, so each entry must be specific enough to hit only its intended
-# account: `zach+` matches the plus-addressing convention, `zachmitchell002` is a full local
-# part. A bare `zach` would catch real customers — it already did, which is why this list
-# exists separately from the shared one.
-TEST_ACCOUNT_SUBSTRINGS = ["zach+", "zachmitchell002"]
+# account: `zach+` matches the plus-addressing convention, `zachmitchell002` and `zmitc002` are
+# full local parts (`zmitc002` is the owner's personal Gmail, added 2026-12-20). A bare `zach`
+# would catch real customers — it already did, which is why this list exists separately from the
+# shared one.
+#
+# ALSO USED BY the onboarding report, the conversion plot and the email campaign scripts, so an
+# entry here drops that account from all of them.
+TEST_ACCOUNT_SUBSTRINGS = ["zach+", "zachmitchell002", "zmitc002"]
 NON_CUSTOMER_EMAILS = {"review@liftthebull.io"}
 
 # Duration bounds for reading a grant's purpose. Deliberately loose rather than exact-match on

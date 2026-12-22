@@ -158,8 +158,8 @@ def send_email(email_type: str, *, user_id: str | None = None,
     if not spec.precondition(ctx):
         return log(elog.SKIPPED_PRECONDITION, category=category)
 
-    # One type may have several designs (the welcome at $59.99 or $49.99); the log row and an SES
-    # tag record which one went out.
+    # One type may have several designs (the welcome: free, $49.99 or $59.99); the log row and an
+    # SES tag record which one went out, and the subject follows the design.
     template = spec.template_name(ctx)
     try:
         body = render.load_template(template)
@@ -175,7 +175,7 @@ def send_email(email_type: str, *, user_id: str | None = None,
     raw = render.build_message(
         sender=os.environ["SENDER_EMAIL"],
         recipient=address,
-        subject=spec.subject,
+        subject=spec.subject_for(template),
         body_html=body,
         body_text=render.fill(text, values) if text else None,
         one_click_url=one_click_url,

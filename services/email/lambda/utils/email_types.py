@@ -81,6 +81,10 @@ class EmailType:
     # Picks the template at send time, when one email type has more than one design. None means
     # always `template`. The welcome uses it to choose its price by the user's first app version.
     template_for: Callable[[RenderContext], str] | None = None
+    # A subject per template, for a design whose subject differs from the type's. A template not
+    # listed here uses `subject`. Keyed by template rather than chosen separately so the subject
+    # can never disagree with the design that went out.
+    template_subjects: dict[str, str] = field(default_factory=dict)
     # Values for `{{VARS}}` in the template, computed at send time. A task's own `variables`
     # (hand-loaded one-offs) are applied on top.
     variables: Callable[[RenderContext], dict[str, str]] = field(default=lambda ctx: {})
@@ -97,6 +101,9 @@ class EmailType:
 
     def template_name(self, ctx: "RenderContext") -> str:
         return self.template_for(ctx) if self.template_for else self.template
+
+    def subject_for(self, template: str) -> str:
+        return self.template_subjects.get(template, self.subject)
 
 
 # --------------------------------------------------------------------------- app versions
@@ -130,6 +137,55 @@ def first_version_at_least(ctx: RenderContext, minimum: tuple[int, ...]) -> bool
 
 def on_4999_price(ctx: RenderContext) -> bool:
     return first_version_at_least(ctx, PRICE_4999_VERSION)
+
+
+# 1.2.0 is the release with the 3D model. "Meet the new Lift the Bull" exists to get users onto it.
+THREE_D_MODEL_VERSION = (1, 2, 0)
+
+
+def app_version(ctx: RenderContext) -> tuple[int, ...] | None:
+    """The version the user is on NOW, as far as we know: `latestAppVersion` (pushed by the app
+    on launch when it changes), else `firstAppVersion` (written at sign-up), else None. The first
+    version stands in only when the latest is missing — an account that started on 1.2.x is on at
+    least that."""
+    props = ctx.user_properties
+    return parse_version(props.get("latestAppVersion")) or parse_version(props.get("firstAppVersion"))
+
+
+def _before_3d_model(ctx: RenderContext) -> bool:
+    """Still on a version before 1.2.0, or no version on record (the field is recent, so the
+    oldest accounts have none). Checked at SEND time, so anyone who updates between scheduling and
+    their slot is skipped. Also what `scripts/schedule_meet_the_new.py` selects with."""
+    version = app_version(ctx)
+    if version is None:
+        return True
+    width = max(len(version), len(THREE_D_MODEL_VERSION))
+    pad = lambda v: v + (0,) * (width - len(v))  # noqa: E731
+    return pad(version) < pad(THREE_D_MODEL_VERSION)
+
+
+def _tier_nudge_audience(ctx: RenderContext) -> bool:
+    """Started on 1.2.0 or later, still free, and has not unlocked the starting strength tier.
+    Checked at send time, so unlocking the tier or subscribing before the slot skips them.
+    `hasMetStrengthTierConditions` is compared with `is not True`, so a missing key counts as
+    "not yet" — the same rule the tier push nudge uses."""
+    return (first_version_at_least(ctx, THREE_D_MODEL_VERSION)
+            and ctx.user_properties.get("hasMetStrengthTierConditions") is not True
+            and not ctx.is_premium())
+
+
+# 1.2.3 is the first release that records `firstLiftTabSeenAt` (a new user's first Lift tab after
+# onboarding, i.e. they got past the post-onboarding paywall). Before it the property never exists,
+# so its absence means something only for accounts that started on 1.2.3 or later.
+LIFT_TAB_TRACKED_VERSION = (1, 2, 3)
+
+
+def still_before_lift_tab(ctx: RenderContext) -> bool:
+    """Started on 1.2.3+ and has not reached the Lift tab: still in onboarding or on the
+    post-onboarding paywall. Judged by the FIRST app version, not the latest — an older account
+    that later updated never went through a 1.2.3 onboarding, so it never sends the property."""
+    return (first_version_at_least(ctx, LIFT_TAB_TRACKED_VERSION)
+            and not ctx.user_properties.get("firstLiftTabSeenAt"))
 
 
 # --------------------------------------------------------------------------- welcome
@@ -173,7 +229,16 @@ def _welcome_variables(ctx: RenderContext) -> dict[str, str]:
 
 
 def _welcome_template(ctx: RenderContext) -> str:
-    """$49.99 for accounts that started on 1.2.2 or later, today's $59.99 design otherwise."""
+    """Three designs, mutually exclusive, decided at send time (premium users get none — that is
+    the precondition):
+
+      * `welcome-free`  started on 1.2.3+ and not yet on the Lift tab. No price: its one job is to
+                        bring them back into the app.
+      * `welcome-4999`  started on 1.2.2+ and past the paywall: the $49.99 offer.
+      * `welcome`       started before 1.2.2: the $59.99 offer.
+    """
+    if still_before_lift_tab(ctx):
+        return "welcome-free"
     return "welcome-4999" if on_4999_price(ctx) else "welcome"
 
 
@@ -241,9 +306,11 @@ REGISTRY: dict[str, EmailType] = {
         key="welcome",
         subject="You\u2019re in. Now show up.",
         template="welcome",
-        # TWO DESIGNS, ONE EMAIL (2026-12-14): `welcome-4999` for accounts that started on 1.2.2
-        # or later, `welcome` ($59.99) for everyone else. Same type, log rows and config set.
+        # THREE DESIGNS, ONE EMAIL: `welcome-free` (2026-12-19) for 1.2.3+ accounts that have not
+        # reached the Lift tab, `welcome-4999` for 1.2.2+, `welcome` ($59.99) for everyone else.
+        # Same type, log rows and config set; see `_welcome_template`.
         template_for=_welcome_template,
+        template_subjects={"welcome-free": "You\u2019re in. No subscription needed."},
         category="product_news",
         precondition=_not_premium,
         variables=_welcome_variables,
@@ -269,12 +336,42 @@ REGISTRY: dict[str, EmailType] = {
         category="product_news",
         variables=_welcome_premium_variables,
     ),
-    # MEET THE NEW LIFT THE BULL. Never queued by the system: a one-off loaded by hand with
-    # `scripts/schedule_emails.py` for accounts created before 1.2.0 (the Jan 5 offer's cohort).
+    # TWO EMAILS TO EXISTING USERS (2026-12-19), both loaded by hand with
+    # `scripts/schedule_emails.py`, never queued by the system; the audience is chosen there.
+    #
+    # MEET THE NEW LIFT THE BULL goes first. No price: the app has changed, update it. Both
+    # buttons go to the App Store listing. Sent only while the user is still before 1.2.0 (or has
+    # no version on record) — checked at send time, so an update before their slot skips them.
+    # Premium is NOT skipped here; which premium users are scheduled at all is the script's call
+    # (`scripts/schedule_meet_the_new.py`). (Until 2026-12-19 this key was the offer email below;
+    # it was never sent under the old design.)
     "meet-the-new": EmailType(
         key="meet-the-new",
-        subject="Meet the New Lift the Bull",
+        subject="Meet the new Lift the Bull",
         template="meet-the-new",
+        category="product_news",
+        precondition=_before_3d_model,
+    ),
+    # TIER NUDGE (2026-12-20). A hand-loaded one-off (`scripts/schedule_no_subscription_email.py`; not the push
+    # `scripts/schedule_tier_nudges.py`) to accounts
+    # that started on 1.2.0+, are free and have not unlocked their starting strength tier. Reuses
+    # the free welcome's design — "No subscription needed", the Foundation card, "one set of each
+    # unlocks your strength tier" — with its own subject, because these people already had a
+    # welcome and "You're in." would read as a second one. Logged under its own type.
+    "tier-nudge": EmailType(
+        key="tier-nudge",
+        subject="No subscription needed",
+        template="welcome-free",
+        category="product_news",
+        precondition=_tier_nudge_audience,
+    ),
+    # EARLY MEMBER PRICE goes later: the $49.99 offer to accounts created before 1.2.0 (the Jan 5
+    # offer's cohort). Skipped for anyone already Premium. "Jan 5" and "1.2.2" are live text in
+    # the template and in this subject's preview; change them together.
+    "early-member-price": EmailType(
+        key="early-member-price",
+        subject="Early members get $49.99 a year",
+        template="early-member-price",
         category="product_news",
         precondition=_not_premium,
     ),

@@ -289,8 +289,9 @@ system-snapshot:
 #   make activity                                 # ARGS=--effort etc. pass straight through
 # Just the examples, to remember them by. Add a line here when a new one joins the list.
 show:
-	@echo "make onboarding SINCE=2026-12-18T14:00"
-	@echo "make subs SINCE=2026-12-18T14:00"
+	@echo "make onboarding SINCE=2026-12-22T15:00                      # 1.2.3 cohort"
+	@echo "make subs SINCE=2026-12-22T15:00                            # 1.2.3 cohort"
+	@echo "make subs SINCE=2026-12-18T14:00 UNTIL=2026-12-22T15:00    # 1.2.2 cohort"
 	@echo "make subs SINCE=2026-12-14T09:20 UNTIL=2026-12-18T14:00    # 1.2.1 cohort"
 	@echo "make activity"
 

@@ -367,6 +367,16 @@ def main():
     # to Wednesday, then to Monday; the name outlived two of its own meanings.
     parser.add_argument("--scheduled", "--weekly", dest="asap", action="store_false",
                         help=f"Force {TARGET_LABEL} (default on production).")
+    # FIXED WINDOW, SAME WALL-CLOCK FOR EVERYONE (2026-12-20). Instead of each user's own local
+    # Monday 5pm, every task lands inside one window in ONE timezone, spread across its 15-minute
+    # bins (users dealt in turn, ordered by userId). For "get it out today, 1:30-2:30 Pacific".
+    parser.add_argument("--window", default=None, metavar="HH:MM-HH:MM",
+                        help="Send everyone within this window (end exclusive) in --window-tz, "
+                             "spread over 15-minute bins. Overrides --asap/--scheduled.")
+    parser.add_argument("--window-tz", default="America/Los_Angeles",
+                        help="Timezone the --window is read in. Default America/Los_Angeles.")
+    parser.add_argument("--window-date", default=None, metavar="YYYY-MM-DD",
+                        help="Date of the --window, in --window-tz. Default: today there.")
     parser.add_argument("--default-timezone", default=DEFAULT_TIMEZONE)
     parser.add_argument("--exclude", nargs="*", default=None,
                         help=f"Email substrings to exclude from BULK selection. "
@@ -403,6 +413,25 @@ def main():
 
     now = datetime.now(timezone.utc)
     naive_now = now.replace(tzinfo=None)
+
+    window_slots: list[datetime] = []
+    if args.window:
+        try:
+            wzone = ZoneInfo(args.window_tz)
+            start_s, end_s = args.window.split("-")
+            wdate = (datetime.strptime(args.window_date, "%Y-%m-%d").date() if args.window_date
+                     else now.astimezone(wzone).date())
+            t = datetime.combine(wdate, datetime.strptime(start_s, "%H:%M").time(), tzinfo=wzone)
+            end = datetime.combine(wdate, datetime.strptime(end_s, "%H:%M").time(), tzinfo=wzone)
+        except (ValueError, ZoneInfoNotFoundError) as e:
+            print(f"Bad --window / --window-tz / --window-date: {e}", file=sys.stderr)
+            return 2
+        while t < end:
+            window_slots.append(t.astimezone(timezone.utc))
+            t += timedelta(minutes=15)
+        if not window_slots:
+            print("The --window is empty.", file=sys.stderr)
+            return 2
 
     try:
         dynamodb = boto3.Session(region_name=REGION).resource("dynamodb")
@@ -464,7 +493,9 @@ def main():
         notified, pending = {}, set()
 
     rows, skipped = [], []
-    for c in candidates:
+    window_index = 0
+    # Ordered so a --window deal is the same on a rerun.
+    for c in sorted(candidates, key=lambda x: x["userId"]):
         if c["userId"] in pending:
             skipped.append({"userId": c["userId"], "email": c.get("email", ""),
                             "reason": "task already queued"})
@@ -476,7 +507,15 @@ def main():
             continue
         tz_name, assumed = resolve_timezone(props_by_user.get(c["userId"], {}),
                                             args.default_timezone)
-        target_utc = asap_target(now) if args.asap else next_target(now, tz_name)
+        if window_slots:
+            target_utc = window_slots[window_index % len(window_slots)]
+            window_index += 1
+            if target_utc <= now:
+                skipped.append({"userId": c["userId"], "email": c.get("email", ""),
+                                "reason": "window slot already passed"})
+                continue
+        else:
+            target_utc = asap_target(now) if args.asap else next_target(now, tz_name)
         rows.append({
             "userId": c["userId"],
             "email": c.get("email", ""),
@@ -501,7 +540,10 @@ def main():
 
     # Derived from the constants, never hardcoded: a banner that disagrees with what the
     # script actually does is worse than no banner.
-    mode = (f"schedule={'ASAP (next sweep)' if args.asap else TARGET_LABEL}  "
+    schedule_label = (
+        f"WINDOW {args.window} {args.window_tz} on {window_slots[0].astimezone(ZoneInfo(args.window_tz)):%Y-%m-%d}"
+        if window_slots else ("ASAP (next sweep)" if args.asap else TARGET_LABEL))
+    mode = (f"schedule={schedule_label}  "
             f"min account age={args.days_since_signup}d  "
             f"de-dup={'on, ' + str(args.dedup_days) + 'd' if args.dedup else 'OFF'}  "
             f"exclusions={','.join(args.exclude) if args.exclude else 'none'}"
