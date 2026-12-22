@@ -74,6 +74,7 @@
 | latestAppVersion | String | No | Nullable -- most recent app version seen, e.g. "1.4.2" (max 32 chars). Push-only client metadata |
 | firstAppVersion | String | No | Nullable -- app version at account creation, e.g. "1.1.6" (max 32 chars). Write-once: set only by the auth handler when the row is created, and absent from the `POST /user/properties` allowlist so nothing can revise it. Absent for every account created before it shipped |
 | hasCompletedOnboarding | Boolean | No | Set true when a user finishes the onboarding flow. Push-only; not backfilled for pre-feature users |
+| firstLiftTabSeenAt | String | No | UTC timestamp, e.g. "2026-12-19T15:04:05.123", of a NEW user's first Lift tab after onboarding — i.e. they got past the post-onboarding paywall (1.2.2+). Push-only, write-once (`if_not_exists`); only sent by installs that completed onboarding, so never backfilled |
 | apnsDeviceToken | String | No | Nullable -- push token (max 200 chars) |
 | hasMetStrengthTierConditions | Boolean | No | Default false -- set true when user completes strength tier journey |
 | createdDatetime | String | Yes | ISO 8601 |

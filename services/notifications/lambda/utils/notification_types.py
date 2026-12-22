@@ -59,8 +59,10 @@ def _tier_not_yet_unlocked(ctx: RenderContext) -> bool:
 REGISTRY: dict[str, NotificationType] = {
     "unlock-strength-tier-nudge": NotificationType(
         key="unlock-strength-tier-nudge",
-        title="How strong are you?",
-        body="Log one set per lift to find out.",
+        # Copy changed 2026-12-20 (was "How strong are you?" / "Log one set per lift to find
+        # out."). Resolved at SEND time, so queued tasks go out with whatever is deployed.
+        title="Five lifts. That\u2019s it.",
+        body="Deadlift, Squat, Bench, Row, Press. Open the app and pick your first one.",
         precondition=_tier_not_yet_unlocked,
     ),
 }

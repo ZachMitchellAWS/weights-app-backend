@@ -309,8 +309,10 @@ def test_new_user_series_queues_welcome_then_last_call():
 
 
 # --------------------------------------------------------------------------- 1.2.2 price split
-def _ctx(version=None, premium=False, first_grant=None):
+def _ctx(version=None, premium=False, first_grant=None, lift_tab=False):
     props = {} if version is None else {"firstAppVersion": version}
+    if lift_tab:
+        props["firstLiftTabSeenAt"] = "2026-12-19T15:04:05.123"
     return email_types.RenderContext(
         user_id=USER, user={"createdDatetime": "2026-12-11T01:30:00.000"}, user_properties=props,
         premium_lookup=lambda: premium, first_grant_lookup=lambda: first_grant)
@@ -321,8 +323,43 @@ def _ctx(version=None, premium=False, first_grant=None):
     ("2.0.0", "welcome-4999"), ("1.2.1", "welcome"), ("1.1.8", "welcome"), ("1.2", "welcome"),
     (None, "welcome"), ("", "welcome"), ("1.2.2-beta", "welcome"),
 ])
-def test_welcome_template_by_first_version(version, expected):
-    assert email_types.get("welcome").template_name(_ctx(version)) == expected
+def test_welcome_template_by_first_version_once_past_the_lift_tab(version, expected):
+    assert email_types.get("welcome").template_name(_ctx(version, lift_tab=True)) == expected
+
+
+@pytest.mark.parametrize("version,lift_tab,expected", [
+    # 1.2.3+ and not on the Lift tab yet: the free design.
+    ("1.2.3", False, "welcome-free"), ("1.2.10", False, "welcome-free"),
+    ("1.3", False, "welcome-free"), ("2.0.0", False, "welcome-free"),
+    # Reached the Lift tab: back to the price design.
+    ("1.2.3", True, "welcome-4999"),
+    # Before 1.2.3 the property is never sent, so its absence means nothing.
+    ("1.2.2", False, "welcome-4999"), ("1.2.1", False, "welcome"), (None, False, "welcome"),
+])
+def test_welcome_free_design_only_for_123_before_the_lift_tab(version, lift_tab, expected):
+    assert email_types.get("welcome").template_name(_ctx(version, lift_tab=lift_tab)) == expected
+
+
+def test_welcome_subject_follows_the_design():
+    spec = email_types.get("welcome")
+    assert spec.subject_for("welcome-free") == "You\u2019re in. No subscription needed."
+    assert spec.subject_for("welcome-4999") == spec.subject == "You\u2019re in. Now show up."
+
+
+def test_welcome_free_design_sends_with_its_subject_and_tag(world, monkeypatch):
+    monkeypatch.setattr(ep.stores, "get_user_properties", lambda uid: {"firstAppVersion": "1.2.3"})
+    world["templates"]["welcome-free.html"] = "<body>free <a href=\"{{UNSUBSCRIBE_URL}}\">x</a></body>"
+    assert ep.send_email("welcome", user_id=USER) == elog.DELIVERED
+    sent = world["ses"].sent[0]
+    assert {"Name": "template", "Value": "welcome-free"} in sent["Tags"]
+    assert sent["ConfigurationSetName"] == "welcome_config_set"  # same email, same metrics
+    raw = message_from_bytes(sent["RawMessage"]["Data"])
+    assert "No subscription needed." in str(raw["Subject"])
+    assert world["logged"][-1][1]["template"] == "welcome-free"
+
+
+def test_welcome_free_design_still_skipped_for_premium():
+    assert email_types.get("welcome").precondition(_ctx("1.2.3", premium=True)) is False
 
 
 def test_welcome_sends_the_4999_design_and_tags_it(world, monkeypatch):
@@ -358,11 +395,54 @@ def test_member_since_year_clamped_to_existing_cards(start, expected):
     assert email_types.member_since_year(start, now=now) == expected
 
 
-def test_welcome_premium_and_meet_the_new_registered():
+def test_welcome_premium_and_existing_user_emails_registered():
     wp, mtn = email_types.get("welcome-premium"), email_types.get("meet-the-new")
+    emp = email_types.get("early-member-price")
     assert wp.precondition(_ctx(premium=True))           # premium is the point
     assert wp.variables(_ctx(first_grant="2027-02-01T00:00:00")) == {"MEMBER_SINCE_YEAR": "2027"}
-    assert not mtn.precondition(_ctx(premium=True)) and mtn.precondition(_ctx())
+    # The update email does not skip Premium (the version decides); the offer does.
+    assert mtn.precondition(_ctx(premium=True)) and mtn.precondition(_ctx())
+    assert not emp.precondition(_ctx(premium=True)) and emp.precondition(_ctx())
+    assert mtn.subject == "Meet the new Lift the Bull"
+    assert emp.subject == "Early members get $49.99 a year"
+    assert mtn.category == emp.category == "product_news"
+
+
+@pytest.mark.parametrize("props,sends", [
+    ({"latestAppVersion": "1.1.8"}, True),
+    ({"latestAppVersion": "1.1.4", "firstAppVersion": "1.1.1"}, True),
+    ({}, True),                                                    # no version on record
+    ({"latestAppVersion": "1.2.0"}, False),                        # the 3D model is in 1.2.0
+    ({"latestAppVersion": "1.2.2"}, False),
+    ({"latestAppVersion": "2.0"}, False),
+    ({"firstAppVersion": "1.2.1"}, False),                         # no latest: first stands in
+    ({"latestAppVersion": "1.1.8", "firstAppVersion": "1.1.8"}, True),
+])
+def test_meet_the_new_only_before_the_3d_model(props, sends):
+    ctx = email_types.RenderContext(user_id=USER, user={}, user_properties=props,
+                                    premium_lookup=lambda: True)
+    assert email_types.get("meet-the-new").precondition(ctx) is sends
+
+
+@pytest.mark.parametrize("props,premium,sends", [
+    ({"firstAppVersion": "1.2.0"}, False, True),
+    ({"firstAppVersion": "1.2.2", "hasMetStrengthTierConditions": False}, False, True),
+    ({"firstAppVersion": "1.1.8", "latestAppVersion": "1.2.2"}, False, False),  # updated, not started on 1.2
+    ({}, False, False),                                                         # no first version
+    ({"firstAppVersion": "1.2.1"}, True, False),                                # premium
+    ({"firstAppVersion": "1.2.1", "hasMetStrengthTierConditions": True}, False, False),  # unlocked
+])
+def test_tier_nudge_audience(props, premium, sends):
+    ctx = email_types.RenderContext(user_id=USER, user={}, user_properties=props,
+                                    premium_lookup=lambda: premium)
+    assert email_types.get("tier-nudge").precondition(ctx) is sends
+
+
+def test_tier_nudge_uses_the_free_design_with_its_own_subject():
+    spec = email_types.get("tier-nudge")
+    assert spec.template_name(_ctx()) == "welcome-free"
+    assert spec.subject_for("welcome-free") == "No subscription needed"
+    assert spec.category == "product_news"
 
 
 # --------------------------------------------------------------------------- SEND_ONCE

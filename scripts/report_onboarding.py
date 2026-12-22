@@ -24,6 +24,10 @@ Lifts group can carry a timestamp earlier than the user itself.
           Progress tab asks too, so this is likewise "granted by now".
   DONE    `hasCompletedOnboarding`. Pushed once the flow finishes — absent means they stopped
           somewhere, or that the push has not landed yet.
+  LIFT    `firstLiftTabSeenAt`: the user reached the Lift tab after onboarding, i.e. got past the
+          post-onboarding paywall (which has no X since 1.2.2) by buying, the welcome email's
+          link, a notification or a relaunch. Only sent from 1.2.3, so users who started on an
+          earlier version show "—" rather than "no".
   SETS    Lift sets logged since. Not onboarding, but the question onboarding exists to answer.
 
 Exclusions are the narrow `TEST_ACCOUNT_SUBSTRINGS` from report_subscription_status, not the
@@ -73,6 +77,8 @@ YOUR_LIFTS_GROUP_ID = "00000000-0000-0000-0002-000000000007"
 FUNDAMENTAL_IDS = set(FUNDAMENTAL_NAMES_BY_ID)
 # The first version whose onboarding has the lift-selection step.
 LIFT_STEP_VERSION = (1, 2, 0)
+# First version that sends `firstLiftTabSeenAt`.
+LIFT_TAB_VERSION = (1, 2, 3)
 DEFAULT_WINDOW_DAYS = 7
 
 
@@ -139,6 +145,8 @@ def build_row(ddb, env, user):
         "first_version": first_version or "?",
         "latest_version": props.get("latestAppVersion") or "?",
         "done": props.get("hasCompletedOnboarding") is True,
+        "lift_tab": ("yes" if props.get("firstLiftTabSeenAt") else
+                     ("no" if (_version_tuple(first_version) or (0,)) >= LIFT_TAB_VERSION else "—")),
         "lifts_count": lifts_count,
         "extras": extras,
         "lifts_note": lifts_note,
@@ -158,7 +166,7 @@ def print_report(rows, env, since, until, tz_name):
     print(f"\nOnboarding report — {env} — users created {window}  ({len(rows)} users)")
     print(f"Times shown in {tz_name}.\n")
 
-    header = f"{'user':<9} {'created':<16} {'ver':<12} {'done':<5} {'lifts':<16} {'sex':<7} {'bodyweight':<11} {'push':<7} {'sets':>4}"
+    header = f"{'user':<9} {'created':<16} {'ver':<12} {'done':<5} {'lifts':<16} {'sex':<7} {'bodyweight':<11} {'push':<7} {'lift':<5} {'sets':>4}"
     print(header)
     print("-" * len(header))
     for r in rows:
@@ -168,7 +176,7 @@ def print_report(rows, env, since, until, tz_name):
         lifts = r["lifts_note"] or (f"{r['lifts_count']} (+{len(r['extras'])})")
         print(f"{r['user']['userId'][:8]:<9} {created:%b %d %H:%M}    {ver:<12} "
               f"{'yes' if r['done'] else 'NO':<5} {lifts:<16} {r['sex'] or '—':<7} "
-              f"{r['bodyweight'] or '—':<11} {r['push']:<7} {r['sets']:>4}")
+              f"{r['bodyweight'] or '—':<11} {r['push']:<7} {r['lift_tab']:<5} {r['sets']:>4}")
         if r["extras"]:
             print(f"{'':<9} + {', '.join(r['extras'])}")
 
@@ -182,6 +190,9 @@ def print_report(rows, env, since, until, tz_name):
     print(f"  set sex                  {_pct(sum(bool(r['sex']) for r in rows), n)}")
     print(f"  set bodyweight           {_pct(sum(bool(r['bodyweight']) for r in rows), n)}")
     print(f"  push token               {_pct(sum(r['push'] in ('yes', 'legacy') for r in rows), n)}")
+    tracked = [r for r in rows if r["lift_tab"] != "—"]
+    print(f"  reached Lift tab         {_pct(sum(r['lift_tab'] == 'yes' for r in tracked), len(tracked))}"
+          f"   (of users on v{'.'.join(map(str, LIFT_TAB_VERSION))}+)")
     print(f"  logged a set             {_pct(sum(r['sets'] > 0 for r in rows), n)}")
 
     picks = {}

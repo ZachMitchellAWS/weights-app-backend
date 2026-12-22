@@ -43,14 +43,22 @@ Usage
     python scripts/schedule_emails.py --type <type> --created-since 2026-12-01T00:00:00 \\
         --due 2026-12-15T17:00:00
 
-Meet the New Lift the Bull (the pre-1.2.0 campaign)
----------------------------------------------------
-Accounts created before 1.2.0 went live, the same cutoff the app uses for the offer that ends
-Jan 5 (`IntroOfferService.returningCutoff`). Premium users are skipped at send time.
+The existing-user campaign: two emails, in this order
+-----------------------------------------------------
+1. `meet-the-new`, "Meet the new Lift the Bull": no price, asks them to update. Goes to Premium
+   users too.
+2. `early-member-price`, "Early members get $49.99 a year": the offer that ends Jan 5. Premium
+   users are skipped at send time.
 
-    python scripts/schedule_emails.py --type meet-the-new --env production \\
-        --created-until 2026-12-09T15:30:00 --due <UTC instant>          # review
-    ... the same, plus --commit                                          # queue
+Two campaigns have their own scripts (shared helpers in `scripts/campaign_schedule.py`):
+`scripts/schedule_no_subscription_email.py` for `tier-nudge`, and `scripts/schedule_meet_the_new.py`, which
+selects by app version
+(before 1.2.0, or none on record), keeps premium users only if they trained in the last 7 days,
+and spreads each user's send over a local-time window. The offer, by account age, the same cutoff
+the app uses for the offer that ends Jan 5 (`IntroOfferService.returningCutoff`):
+
+    python scripts/schedule_emails.py --type early-member-price --env production \\
+        --created-until 2026-12-09T15:30:00 --due <later UTC instant>    # review, then --commit
 """
 
 import argparse

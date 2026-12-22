@@ -46,10 +46,13 @@ published.
 | Template | Email type | When |
 |---|---|---|
 | `welcome` | `welcome` | Sign-up + 5 min, accounts whose first app version is before 1.2.2 ($59.99) |
-| `welcome-4999` | `welcome` | Sign-up + 5 min, first app version 1.2.2 or later ($49.99) |
+| `welcome-4999` | `welcome` | Sign-up + 5 min, first app version 1.2.2 or later and past the paywall ($49.99) |
+| `welcome-free` | `tier-nudge` | Hand-loaded with `scripts/schedule_no_subscription_email.py`: started on 1.2.0+, free, tier not unlocked, at least a day old. Subject "No subscription needed" |
+| `welcome-free` | `welcome` | Sign-up + 5 min, first app version 1.2.3 or later and not yet on the Lift tab (`firstLiftTabSeenAt` absent). No price; subject "You’re in. No subscription needed." |
 | `last-call` | `last-call` | Sign-up + 48 h, 1.2.2 or later and still free |
 | `welcome-premium` | `welcome-premium` | Once, when a user's first entitlement is created (`SEND_ONCE`) |
-| `meet-the-new` | `meet-the-new` | Hand-loaded with `scripts/schedule_emails.py` only |
+| `meet-the-new` | `meet-the-new` | Hand-loaded with `scripts/schedule_meet_the_new.py`. No price: asks existing users to update. Sent only while the user is before 1.2.0 (checked at send time). Assets `v2/`; `v1/` is the retired offer design, kept hosted |
+| `early-member-price` | `early-member-price` | Hand-loaded only, after `meet-the-new`. The $49.99 offer ending Jan 5; skips Premium |
 
 One email type can use more than one template: `EmailType.template_for` in
 `services/email/lambda/utils/email_types.py` picks it at send time, and the log row and SES

@@ -42,9 +42,12 @@ REGION = "us-west-1"
 PREVIEWS = [
     ("welcome-5999", "welcome", "welcome"),
     ("welcome-4999", "welcome", "welcome-4999"),
+    ("welcome-free", "welcome", "welcome-free"),
     ("last-call", "last-call", "last-call"),
     ("welcome-premium", "welcome-premium", "welcome-premium"),
     ("meet-the-new", "meet-the-new", "meet-the-new"),
+    ("early-member-price", "early-member-price", "early-member-price"),
+    ("tier-nudge", "tier-nudge", "welcome-free"),
 ]
 
 
@@ -119,7 +122,7 @@ def main() -> int:
         text = render.load_text_template(template)
         raw = render.build_message(
             sender=os.environ["SENDER_EMAIL"], recipient=recipient,
-            subject=spec.subject, body_html=body,
+            subject=spec.subject_for(template), body_html=body,
             body_text=render.fill(text, values) if text else None,
             one_click_url=None,
         )

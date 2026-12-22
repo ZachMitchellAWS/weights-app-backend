@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>Early members get $49.99 a year</title>
+<!--
+  EARLY MEMBER PRICE (v1). Build spec "email 4, Early member price" from
+  lift-the-bull-email-assets-4-and-5.zip (folder 4-early-member-price); the target picture is
+  email-templates/reference/reference-early-member-price.png (390 x 1190).
+
+  THIS WAS "MEET THE NEW LIFT THE BULL" (2026-12-19). The offer email kept its layout, offer card
+  and footer and gained a new headline, a one-line thank-you under the figure, and a new subject
+  and preview. "Meet the new Lift the Bull" is now a separate email with no price
+  (meet-the-new.html), sent first; this one goes later.
+
+  NEVER QUEUED BY THE SYSTEM. A one-off campaign to accounts created before 1.2.0 (the cohort the
+  app offers the intro price to until Jan 5), loaded by hand with scripts/schedule_emails.py.
+  Skipped at send time for anyone already Premium. Category: product_news.
+
+  "Update the app." links to the App Store listing: on a phone that already has the app, that page
+  shows Update (or Open), which is the whole point of the line. Gold and underlined so it reads as
+  a link. Live text, not an image. It is the one piece of gold set in code, against the spec's
+  image rule: it sits inside the same gmail-blend wrappers as all the live text, which should hold
+  it in Gmail's dark mode — check it there.
+
+  FIXED TEXT FOR THIS CAMPAIGN, live rather than in any image: "ENDS TUE, JAN 5", "After Jan 5",
+  "version 1.2.2", and Jan 5 in the preview text. Change them here if the date or the version
+  changes.
+
+  IMAGES load from https://liftthebull.io/email-assets/early-member-price/v1/, served from
+  production in every environment. Nine are byte-for-byte copies of meet-the-new/v1's. NEVER edit
+  or delete that folder; a redesign goes in v2/. See email-templates/README.md.
+
+  VARIABLES, filled by services/email:
+    {{UNSUBSCRIBE_URL}}  this user's signed preferences link; its presence stops the service
+                         injecting a second footer.
+-->
+<style>
+  :root { color-scheme: dark; supported-color-schemes: dark; }
+  body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  img { -ms-interpolation-mode: bicubic; }
+  a { text-decoration: none; }
+  /* GMAIL APP DARK MODE: the same two counters as welcome.html — see the note there. */
+  u + .body .gmail-blend-screen { background: #000; mix-blend-mode: screen; }
+  u + .body .gmail-blend-difference { background: #000; mix-blend-mode: difference; }
+</style>
+</head>
+<body class="body" bgcolor="#0B0B0B" style="margin: 0; padding: 0; background-color: #0B0B0B; background-image: linear-gradient(#0B0B0B, #0B0B0B);">
+
+<!-- Preheader: what inbox previews show after the subject. -->
+<div style="display: none; max-height: 0; overflow: hidden; mso-hide: all; font-size: 1px; line-height: 1px; color: #0B0B0B; opacity: 0;">
+Premium at your early member price, through Jan 5. A thank-you for joining early.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B0B0B" style="background-color: #0B0B0B; background-image: linear-gradient(#0B0B0B, #0B0B0B);">
+<tr>
+<td align="center" style="padding: 0;">
+
+<table role="presentation" width="390" cellpadding="0" cellspacing="0" border="0" bgcolor="#0B0B0B" style="width: 100%; max-width: 390px; background-color: #0B0B0B; background-image: linear-gradient(#0B0B0B, #0B0B0B);">
+<tr>
+<td style="padding: 32px 20px 32px 20px;">
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+  <!-- 1. Logo -->
+  <tr><td align="center">
+    <img src="https://liftthebull.io/email-assets/early-member-price/v1/logo.png" width="44" height="32" alt="Lift the Bull" style="display: block; border: 0; outline: none; width: 44px; height: 32px; font-family: Arial, sans-serif; font-size: 12px; color: #FFC850;">
+  </td></tr>
+
+  <!-- 2. Wordmark -->
+  <tr><td align="center" style="padding-top: 10px;"><img src="https://liftthebull.io/email-assets/early-member-price/v1/wordmark.png" width="147" height="16" alt="" style="display: block; border: 0; outline: none; width: 147px; height: 16px;"></td></tr>
+
+  <!-- 3. Headline -->
+  <tr><td align="center" style="padding-top: 26px;">
+    <a href="https://liftthebull.io/app?open=paywall&amp;src=early_member_email" style="text-decoration: none;"><img src="https://liftthebull.io/email-assets/early-member-price/v1/headline-early-members.png" width="302" height="104" alt="Early members get $49.99 a year." style="display: block; border: 0; outline: none; width: 302px; max-width: 100%; height: auto; font-family: 'Arial Narrow', Arial, sans-serif; font-weight: bold; font-size: 28px; line-height: 32px; color: #FFFFFF; text-align: center;"></a>
+  </td></tr>
+
+  <!-- 4. Figure -->
+  <tr><td align="center" style="padding-top: 14px;">
+    <a href="https://liftthebull.io/app?open=paywall&amp;src=early_member_email" style="text-decoration: none;"><img src="https://liftthebull.io/email-assets/early-member-price/v1/figure-musclemap.png" width="244" height="365" alt="The Lift the Bull figure from the front, every muscle group in its own color." style="display: block; border: 0; outline: none; width: 244px; max-width: 100%; height: auto; font-family: Arial, sans-serif; font-size: 12px; color: #C8C8C8;"></a>
+  </td></tr>
+
+  <!-- 5. Line, directly below the figure -->
+  <tr><td align="center" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; line-height: 22px; font-weight: 400; color: #C8C8C8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">A thank-you for joining early.</div></div></td></tr>
+
+  <!-- 6. Offer card: same border as welcome.html's Premium card -->
+  <tr><td style="padding-top: 18px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#151515" style="background-color: #151515; background-image: linear-gradient(#151515, #151515); border: 1px solid #6B5524; border-radius: 18px;">
+    <tr><td style="padding: 20px 18px 20px 18px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+      <!-- 6.1 Pill: the image is the whole pill, border included -->
+      <tr><td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+          <td><img src="https://liftthebull.io/email-assets/early-member-price/v1/pill-early-member-price.png" width="170" height="25" alt="Early member price" style="display: block; border: 0; outline: none; width: 170px; height: 25px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 800; color: #FFC850;"></td>
+        </tr></table>
+      </td></tr>
+
+      <!-- 6.2 Price row. Two inline blocks, so on a narrow screen the save pill drops to its own
+           centered line rather than squeezing the price. -->
+      <tr><td align="center" style="padding-top: 14px; font-size: 0; line-height: 0;">
+        <div style="display: inline-block; vertical-align: middle;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td valign="middle" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; line-height: 18px; font-weight: 400; color: #8A8A8A; text-decoration: line-through; white-space: nowrap;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">$89.99</div></div></td>
+            <td valign="middle" style="padding-left: 8px;"><a href="https://liftthebull.io/app?open=paywall&amp;src=early_member_email" style="text-decoration: none;"><img src="https://liftthebull.io/email-assets/early-member-price/v1/price-49-99-medium.png" width="97" height="42" alt="$49.99" style="display: block; border: 0; outline: none; width: 97px; height: 42px; font-family: 'Arial Narrow', Arial, sans-serif; font-weight: bold; font-size: 32px; line-height: 42px; color: #FFC850;"></a></td>
+            <td valign="middle" style="padding-left: 8px; padding-right: 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; line-height: 18px; font-weight: 400; color: #C8C8C8; white-space: nowrap;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">a year</div></div></td>
+          </tr></table>
+        </div><div style="display: inline-block; vertical-align: middle;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td valign="middle"><img src="https://liftthebull.io/email-assets/early-member-price/v1/pill-save-44.png" width="80" height="21" alt="Save 44%" style="display: block; border: 0; outline: none; width: 80px; height: 21px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 800; color: #FFC850;"></td>
+          </tr></table>
+        </div>
+      </td></tr>
+
+      <!-- 6.3 End date -->
+      <tr><td align="center" style="padding-top: 8px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+          <td valign="middle"><img src="https://liftthebull.io/email-assets/early-member-price/v1/clock-gold.png" width="14" height="14" alt="" style="display: block; border: 0; width: 14px; height: 14px;"></td>
+          <td valign="middle" style="padding-left: 6px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: 0.6px; color: #FFFFFF; white-space: nowrap;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">ENDS TUE, JAN 5</div></div></td>
+        </tr></table>
+      </td></tr>
+
+      <!-- 6.4 Button: the whole button is the link -->
+      <tr><td style="padding-top: 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#FFC850" height="52" style="background-color: #FFC850; background-image: linear-gradient(#FFC850, #FFC850); border-radius: 12px; height: 52px;">
+            <a href="https://liftthebull.io/app?open=paywall&amp;src=early_member_email" style="display: block; padding: 16px 0; text-decoration: none; text-align: center; border-radius: 12px;"><img src="https://liftthebull.io/email-assets/early-member-price/v1/button-label-claim.png" width="158" height="20" alt="Claim $49.99 a Year" style="display: block; border: 0; outline: none; width: 158px; height: 20px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; margin: 0 auto; font-size: 16px; line-height: 20px; font-weight: 700; color: #111111; text-align: center;"></a>
+          </td>
+        </tr></table>
+      </td></tr>
+
+      <!-- 6.5 Version note -->
+      <tr><td align="center" style="padding-top: 10px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; line-height: 18px; font-weight: 400; color: #C8C8C8;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><span style="font-weight: 600; color: #FFFFFF;">Requires version 1.2.2 or later.</span><br>Not seeing the offer? <a href="https://apps.apple.com/us/app/lift-the-bull/id6759113833" style="color: #FFC850; text-decoration: underline;">Update the app.</a></div></div></td></tr>
+
+      <!-- 6.6 Guarantee -->
+      <tr><td align="center" style="padding-top: 12px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+          <td><img src="https://liftthebull.io/email-assets/early-member-price/v1/guarantee.png" width="242" height="18" alt="Backed by the Show-Up Guarantee" style="display: block; border: 0; outline: none; width: 242px; height: 18px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 600; color: #FFC850;"></td>
+        </tr></table>
+      </td></tr>
+
+      <!-- 6.7 Terms -->
+      <tr><td align="center" style="padding-top: 6px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 16px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">After Jan 5, Premium is $89.99 a year. Cancel anytime.</div></div></td></tr>
+
+      </table>
+    </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- 7. Footer -->
+  <tr><td align="center" style="padding-top: 28px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">
+    Lift the Bull &middot; <a href="https://liftthebull.io" style="color: #C8C8C8; text-decoration: underline;">liftthebull.io</a>
+  </div></div></td></tr>
+  <tr><td align="center" style="padding-top: 6px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width: 300px;"><tr>
+      <td align="center" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">You&rsquo;re getting this because you have a Lift the Bull account.</div></div></td>
+    </tr></table>
+  </td></tr>
+  <tr><td align="center">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
+      <td style="padding: 13px 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><a href="{{UNSUBSCRIBE_URL}}" style="color: #C8C8C8; text-decoration: underline;">Unsubscribe</a></div></div></td>
+      <td style="padding: 13px 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><a href="https://liftthebull.io/terms" style="color: #C8C8C8; text-decoration: underline;">Terms</a></div></div></td>
+      <td style="padding: 13px 8px; font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px;"><div class="gmail-blend-screen"><div class="gmail-blend-difference"><a href="https://liftthebull.io/privacy" style="color: #C8C8C8; text-decoration: underline;">Privacy</a></div></div></td>
+    </tr></table>
+  </td></tr>
+  <tr><td align="center" style="font-family: Inter, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; line-height: 18px; font-weight: 400; color: #8A8A8A;"><div class="gmail-blend-screen"><div class="gmail-blend-difference">
+    Lift The Bull, by Anthroverse LLC<br>
+    2810 N Church St<br>
+    PMB 216141<br>
+    Wilmington, Delaware 19802-4447 US
+  </div></div></td></tr>
+  </table>
+
+</td>
+</tr>
+</table>
+
+</td>
+</tr>
+</table>
+</body>
+</html>

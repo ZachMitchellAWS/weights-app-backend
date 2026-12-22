@@ -693,6 +693,27 @@ def handle_update_properties(event: Dict[str, Any]) -> Dict[str, Any]:
                     }
                 )
 
+        # Handle firstLiftTabSeenAt (UTC timestamp string; push-only client metadata).
+        # When a NEW user first reached the Lift tab, i.e. got past the post-onboarding paywall
+        # (1.2.2+). WRITE-ONCE via if_not_exists: a retry, a reinstall or a second device keeps the
+        # first arrival. Null is rejected rather than treated as a removal — no client has a reason
+        # to un-arrive, and a removable field would not be write-once.
+        if "firstLiftTabSeenAt" in body:
+            seen_val = body["firstLiftTabSeenAt"]
+            if isinstance(seen_val, str) and 0 < len(seen_val) <= 40:
+                update_parts.append(
+                    "firstLiftTabSeenAt = if_not_exists(firstLiftTabSeenAt, :firstLiftTabSeenAt)"
+                )
+                expression_values[":firstLiftTabSeenAt"] = seen_val
+            else:
+                return create_response(
+                    status_code=400,
+                    body={
+                        "error": "Invalid field type",
+                        "message": "firstLiftTabSeenAt must be a non-empty string (max 40 chars)"
+                    }
+                )
+
         # Require at least one field to update
         if not update_parts and not remove_parts:
             return create_response(
