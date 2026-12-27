@@ -100,6 +100,66 @@ def _balance_category(tier_indices: list[int]) -> str:
     return 'Lopsided'
 
 
+def _position_in_tier(exercise_name: str, e1rm: float, bodyweight: float, sex: str,
+                      tier_idx: int) -> float | None:
+    """How far through its tier a lift is, 0.0 (just entered) to 1.0 (about to leave).
+
+    None at the top tier, which has no upper bound to measure against.
+    """
+    thresholds = TIER_THRESHOLDS.get(exercise_name, {}).get(sex)
+    if not thresholds or bodyweight <= 0 or tier_idx + 1 >= len(thresholds):
+        return None
+    low = thresholds[tier_idx] * bodyweight
+    high = thresholds[tier_idx + 1] * bodyweight
+    if high <= low:
+        return None
+    return max(0.0, min(1.0, (e1rm - low) / (high - low)))
+
+
+def _position_label(position: float | None) -> str:
+    """A word for `_position_in_tier`, so the model gets standing without numbers."""
+    if position is None:
+        return "top tier"
+    if position < 1 / 3:
+        return "low in tier"
+    if position < 2 / 3:
+        return "mid tier"
+    return "high in tier"
+
+
+def _relative_standing(exercise_tiers: dict[str, dict]) -> dict:
+    """Strongest / bottleneck lifts with TIES KEPT, plus who is furthest ahead and behind.
+
+    `exercise_tiers` maps lift name -> {'tier_idx', 'position'} in `CORE_EXERCISES` order.
+
+    This used to be `max()` / `min()` over the tier index, which silently picked the FIRST lift
+    at the top (or bottom) tier, in list order. With Squats, Barbell Rows and Overhead Press all
+    Advanced, the model was told "Strongest exercise: Squats" and duly wrote that squats were
+    leading — when, by position within the tier, Overhead Press was furthest along and Squats
+    least. Ties are now listed in full, and `furthest_ahead` / `furthest_behind` break them by
+    position, so the model has a basis for naming a single lift.
+    """
+    idxs = [info['tier_idx'] for info in exercise_tiers.values()]
+    top, bottom = max(idxs), min(idxs)
+    strongest = [n for n, i in exercise_tiers.items() if i['tier_idx'] == top]
+    bottleneck = [n for n, i in exercise_tiers.items() if i['tier_idx'] == bottom]
+
+    # Top tier counts as position 1.0 for ordering. Ties on both keep list order.
+    def score(name: str) -> float:
+        info = exercise_tiers[name]
+        pos = info.get('position')
+        return info['tier_idx'] + (1.0 if pos is None else pos)
+
+    names = list(exercise_tiers)
+    return {
+        'strongest': strongest,
+        'bottleneck': bottleneck,
+        'all_same_tier': top == bottom,
+        'furthest_ahead': max(names, key=score),
+        'furthest_behind': min(names, key=score),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Main Entry Point
 # ---------------------------------------------------------------------------
@@ -462,6 +522,7 @@ def curate_tier_unlock_data(user_id: str, tier_name: str) -> str | None:
         exercise_tiers[ex_name] = {
             'tier': _get_tier_name(tier_idx),
             'tier_idx': tier_idx,
+            'position': _position_in_tier(ex_name, current_e1rm, bodyweight, sex, tier_idx),
         }
 
     # Compute overall tier and validate
@@ -499,9 +560,8 @@ def curate_tier_unlock_data(user_id: str, tier_name: str) -> str | None:
     # First-tier path: no prior unlocks, no "from <prev_tier>" framing in the prompt.
     prev_tier = None
 
-    # Determine weakest (bottleneck) and strongest
-    weakest = min(exercise_tiers.items(), key=lambda x: x[1]['tier_idx'])
-    strongest = max(exercise_tiers.items(), key=lambda x: x[1]['tier_idx'])
+    # Strongest and bottleneck with ties kept (see `_relative_standing`).
+    standing = _relative_standing(exercise_tiers)
 
     # Balance
     balance = _balance_category(tier_indices)
@@ -509,11 +569,31 @@ def curate_tier_unlock_data(user_id: str, tier_name: str) -> str | None:
     # Distance to next tier (relative terms only)
     next_tier = _get_tier_name(computed_overall_idx + 1) if computed_overall_idx < len(TIER_ORDER) - 1 else None
 
-    # Per-exercise relative performance (tier name only, no numbers)
+    # Per-exercise relative performance: tier name and a word for where in the tier, no numbers.
     exercise_lines = []
     for ex_name in CORE_EXERCISES:
         info = exercise_tiers[ex_name]
-        exercise_lines.append(f"- {ex_name}: {info['tier']}")
+        exercise_lines.append(f"- {ex_name}: {info['tier']} ({_position_label(info['position'])})")
+
+    def _named(lifts: list[str]) -> str:
+        tier = exercise_tiers[lifts[0]]['tier']
+        if len(lifts) == 1:
+            return f"{lifts[0]} ({tier})"
+        return f"{', '.join(lifts)} (tied at {tier})"
+
+    if standing['all_same_tier']:
+        standing_lines = [
+            f"- All five exercises share the same tier ({computed_overall}); none is strongest by tier.",
+        ]
+    else:
+        standing_lines = [
+            f"- Bottleneck exercise(s), lowest tier, which set the overall tier: {_named(standing['bottleneck'])}",
+            f"- Strongest exercise(s), highest tier: {_named(standing['strongest'])}",
+        ]
+    standing_lines += [
+        f"- Furthest along overall (tier, then position within it): {standing['furthest_ahead']}",
+        f"- Furthest behind overall: {standing['furthest_behind']}",
+    ]
 
     # Build prompt data (deliberately excludes specific weights/dates/set counts)
     generation_date = date.today().isoformat()
@@ -540,8 +620,7 @@ def curate_tier_unlock_data(user_id: str, tier_name: str) -> str | None:
         *exercise_lines,
         "",
         f"- Balance category: {balance}",
-        f"- Bottleneck exercise (weakest): {weakest[0]} ({weakest[1]['tier']})",
-        f"- Strongest exercise: {strongest[0]} ({strongest[1]['tier']})",
+        *standing_lines,
     ])
 
     if next_tier:

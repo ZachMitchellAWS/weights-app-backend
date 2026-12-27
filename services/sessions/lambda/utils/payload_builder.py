@@ -245,21 +245,40 @@ def build_payload(user_id: str, set_plan_catalog: list[dict], user_context: dict
     for name in included:
         if name not in id_by_name:
             continue
-        current = _current_e1rm(e1rm_series.get(id_by_name[name], []))
+        series = e1rm_series.get(id_by_name[name], [])
+        current = _current_e1rm(series)
+        days_since = _days_since_last_trained(recent_training, name, today_local)
+        readiness = _progress_readiness(recent_training, name, current, today_local)
+
+        if not series:
+            # UNTESTED: no e1RM on this lift yet. Possible since 1.2.4, when Tier Lifts stopped
+            # requiring an unlocked starting tier. Described as such rather than as Novice at
+            # 0 — a tier is a measurement, and there has not been one. The prompt gives an
+            # untested lift no progress set: the user's first weighted set on it is a
+            # calibration set, and the plan would otherwise ask them to beat the number they
+            # set a minute earlier. Lifts WITH an e1RM are emitted exactly as before.
+            lifts[name] = {
+                "id": id_by_name[name],
+                "untested": True,
+                "current_e1rm": None,
+                "days_since_last_trained": days_since,
+                "progress_readiness": readiness,
+            }
+            continue
+
         lifts[name] = {
             "id": id_by_name[name],
             "current_e1rm": round(current, 1),
             "tier": TIER_ORDER[_tier_index(name, current, bodyweight, sex)],
             "tier_progress": round(_tier_progress(name, current, bodyweight, sex), 2),
-            "days_since_last_trained": _days_since_last_trained(
-                recent_training, name, today_local
-            ),
-            "progress_readiness": _progress_readiness(
-                recent_training, name, current, today_local
-            ),
+            "days_since_last_trained": days_since,
+            "progress_readiness": readiness,
         }
 
-    overall = min((TIER_ORDER.index(l["tier"]) for l in lifts.values()), default=0)
+    # Lowest tier among the lifts that HAVE one. An untested lift would otherwise drag the
+    # overall tier to Novice by reading as zero.
+    tested = [TIER_ORDER.index(lift["tier"]) for lift in lifts.values() if "tier" in lift]
+    overall_tier = TIER_ORDER[min(tested)] if tested else "Untested"
 
     return {
         "generated_at": datetime.now(dt_timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -268,7 +287,7 @@ def build_payload(user_id: str, set_plan_catalog: list[dict], user_context: dict
         "timezone": tz_name,
         "weight_unit": weight_unit,
         "strength": {
-            "overall_tier": TIER_ORDER[overall],
+            "overall_tier": overall_tier,
             "lifts": lifts,
         },
         "recent_training": recent_training,

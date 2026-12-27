@@ -404,8 +404,8 @@ efforts; restating it would create two sources of truth that can disagree.
 - **The lift filter is the enforcement, not a prompt rule.** When `user_context.excluded_lifts`
   arrives, those lifts are dropped from `strength.lifts`, `rotation_order` and `today_coverage`
   before the payload is built. `sessions.generate` derives its allow-list of valid exercise ids
-  from `strength.lifts`, and `_validate_response` already rejects a response naming an id that
-  was not sent — so an excluded lift has no id for the model to return, and inventing one fails
+  from `strength.lifts`, and `_resolve_response` (which replaced `_validate_response`) rejects a
+  response naming a lift that was not sent — so an excluded lift has no id for the model to return, and inventing one fails
   a check that already existed. Asking the model nicely would have been one more instruction
   competing with ten others; an absence competes with nothing. `recent_training` deliberately
   keeps all five, because it is history and the summary reads better for it.
@@ -495,3 +495,58 @@ Thirty dates × five lift keys is ~150 objects even before any sets, most of the
 arrays — call it 3 KB of scaffolding. Add real sets, five lift summaries and a 16-entry plan
 catalog and it lands in the 5–10 KB range. Small enough that the explicit empty days are
 worth their cost: they let the model *see* the training rhythm rather than reconstruct it.
+
+---
+
+## All Lifts mode (`mode: "all"`, added for iOS 1.2.4)
+
+Everything above describes **Tier Lifts** mode, which is unchanged. All Lifts is a second payload,
+built by `services/sessions/lambda/utils/all_lifts_payload.py` and read by its own prompt,
+`context/session_generation_all_lifts.md`. It answers the "All exercises, or only
+fundamentals?" question above, but as a separate mode rather than by widening the tier session.
+
+**Lift selection.** Your Lifts members only (since the iOS 1.2.4 "Your Lifts" option): the 25 of
+them most recently trained in the last 90 days, newest first. A lift trained recently but not in
+the group is never offered. With no sets on any of them in that window: the lifts in the user's Your Lifts group, in group order (up to 25), flagged
+`history: "none"` and `has_history: false`; the tier five if that group is missing or empty. Never
+the wider exercise library — every account carries all ~137 built-ins, and the first version
+offered those, putting lifts the user never picked into a fresh account's session. The group is
+read by constructed table name (`GROUPS_TABLE_NAME`), so the sessions stack still deploys alone.
+
+**Refs, not names.** Each lift carries `ref` (`l1`…`l25`) and the model returns
+`exercise_ref`. Accessory names are user-editable and can collide, which is the case the note on
+`exercise_id` above anticipated. `_resolve_all_response` maps refs back to ids, falling back to
+a name only when exactly one offered lift has it.
+
+**Shape.** No 30-day × N scaffold — at 25 lifts it would be 750 empty arrays. Instead:
+
+| Field | What it is |
+|---|---|
+| `lifts[]` | `ref`, `id`, `name`, `load_type`, `movement_type`, `current_e1rm`, `days_since_last_trained`, `training_days_30d`, `training_days_90d`, `last_sessions` (last two days trained, three heaviest sets each as `weight x reps effort`), `progress_readiness` (signal, `last_session_had_progress`, `days_since_last_progress`, `median_increment` — the same 30-day computation as Tier Lifts), and `tier`/`tier_progress` on the five only |
+| `trained_today` | Per ref with sets today: `sets`, `progress_set`, `covered` (the same `COVERED_SET_COUNT` rule) |
+| `recent_training` | Last 14 days, newest first, only days with training: `{day label, lifts: {ref: set count}}` |
+| `has_history`, `account_created`, `local_date`, `timezone`, `weight_unit`, `effort_level_definitions`, `set_plan_catalog`, `user_context` (chips and note; `excluded_lifts` is dropped) | As in Tier Lifts |
+
+Not sent: `strength.overall_tier`, `rotation_order`, `today_coverage`, `date_labels` (labels are
+inline on each day instead).
+
+**Size.** Measured at ~16 KB for 25 lifts with dense history, before the catalog. Capped at
+`MAX_PAYLOAD_BYTES` (24 KB) by dropping the least recent lift; the trim is logged on the
+`all_lifts_payload` line.
+
+**Session size.** The prompt asks for three to five lifts, at most fifteen sets, at most one
+`progress` entry; `_log_size_compliance` measures it against those numbers in this mode.
+
+## Untested lifts in Tier Lifts (1.2.4)
+
+Tier Lifts used to be unreachable until all five lifts had an e1RM (the app's tier prerequisite).
+As of 1.2.4 that gate is gone, so `build_payload` can meet a lift with no e1RM rows. Such a lift is
+emitted as `{"id", "untested": true, "current_e1rm": null, "days_since_last_trained",
+"progress_readiness"}` — no `tier`, no `tier_progress` — instead of Novice at zero, and
+`strength.overall_tier` is the lowest tier among lifts that have one (`"Untested"` if none).
+Lifts with an e1RM are emitted exactly as before.
+
+The prompt's Step 3 forbids a progress plan on an untested lift: the user's first weighted set on
+it is a calibration set the app keeps outside the plan, so an attempt straight after it would ask
+them to beat a number set a minute earlier.
+

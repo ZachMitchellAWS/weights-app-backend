@@ -16,8 +16,11 @@ from typing import Any, Dict
 
 from utils import moderation, session_record
 from utils.entitlement_check import check_premium
-from utils.openai_client import DEFAULT_DEADLINE_SECONDS, GenerationTimeout, generate_session
-from utils import payload_builder
+from utils.openai_client import (
+    ALL_LIFTS_SCHEMA, DEFAULT_DEADLINE_SECONDS, SESSION_SCHEMA, GenerationTimeout, generate_session,
+)
+from utils import all_lifts_payload, payload_builder
+from utils.all_lifts_payload import build_all_lifts_payload
 from utils.payload_builder import build_payload
 from utils.response import create_response
 from utils.sentry_init import init_sentry, set_sentry_user
@@ -27,16 +30,35 @@ logger.setLevel(logging.INFO)
 
 init_sentry()
 
-_PROMPT_PATH = Path(__file__).parent.parent / "context" / "session_generation.md"
-_system_prompt: str | None = None
+_CONTEXT_DIR = Path(__file__).parent.parent / "context"
+_PROMPT_PATH = _CONTEXT_DIR / "session_generation.md"
+_ALL_LIFTS_PROMPT_PATH = _CONTEXT_DIR / "session_generation_all_lifts.md"
+_prompts: dict[str, str] = {}
+
+# Session modes. `tier` is the original feature — the five strength-tier lifts — and is what a
+# request with no `mode` gets, so every client shipped before modes existed is unaffected.
+# `all` builds from the user's own recently trained lifts; see `utils/all_lifts_payload.py`.
+MODE_TIER = "tier"
+MODE_ALL = "all"
+MODES = (MODE_TIER, MODE_ALL)
 
 
-def _load_system_prompt() -> str:
-    """Read the prompt once per warm container."""
-    global _system_prompt
-    if _system_prompt is None:
-        _system_prompt = _PROMPT_PATH.read_text(encoding="utf-8")
-    return _system_prompt
+def _load_system_prompt(mode: str = MODE_TIER) -> str:
+    """Read each mode's prompt once per warm container."""
+    if mode not in _prompts:
+        path = _ALL_LIFTS_PROMPT_PATH if mode == MODE_ALL else _PROMPT_PATH
+        _prompts[mode] = path.read_text(encoding="utf-8")
+    return _prompts[mode]
+
+
+def _parse_mode(body: dict) -> str | None:
+    """The requested mode, `tier` when absent, None when unrecognised (a 400)."""
+    raw = body.get("mode")
+    if raw is None or raw == "":
+        return MODE_TIER
+    if isinstance(raw, str) and raw.strip().lower() in MODES:
+        return raw.strip().lower()
+    return None
 
 
 # The app persists "redline" and "pr" in a set plan's effortSequence; the payload speaks the
@@ -209,6 +231,70 @@ def _resolve_response(session: dict, lifts: dict, catalog: list[dict]) -> bool:
     return True
 
 
+def _resolve_all_response(session: dict, lifts: list[dict], catalog: list[dict]) -> bool:
+    """All Lifts counterpart of `_resolve_response`: refs to real ids, IN PLACE.
+
+    The model quotes an `exercise_ref` ("l3") for the lift. A ref that does not resolve falls
+    back to `exercise_name`, but only when exactly one offered lift has that name — custom
+    names can collide, and guessing between two would put the wrong lift in the session.
+
+    Same contract as Tier Lifts: rewritten to the shape the client already decodes, and False
+    on anything unknown rather than silently dropping the item.
+    """
+    items = session.get("items")
+    if not isinstance(items, list):
+        return False
+
+    lift_by_ref = {lf["ref"].strip().lower(): lf for lf in lifts}
+    names: dict[str, list[dict]] = {}
+    for lf in lifts:
+        names.setdefault(" ".join(lf["name"].split()).lower(), []).append(lf)
+    plan_by_ref = {p["ref"].strip().lower(): p for p in catalog}
+    plan_by_name: dict[str, dict] = {}
+    for p in catalog:
+        plan_by_name.setdefault(p["name"].strip().lower(), p)
+
+    resolved, seen = [], set()
+    for item in items:
+        lift = lift_by_ref.get(str(item.get("exercise_ref", "")).strip().lower())
+        if lift is None:
+            same_name = names.get(" ".join(str(item.get("exercise_name", "")).split()).lower(), [])
+            if len(same_name) == 1:
+                lift = same_name[0]
+                logger.warning("exercise_ref %r unknown; recovered by name %r",
+                               item.get("exercise_ref"), item.get("exercise_name"))
+        if lift is None:
+            logger.warning("Model returned unknown exercise_ref: %r (name %r)",
+                           item.get("exercise_ref"), item.get("exercise_name"))
+            return False
+        if lift["ref"] in seen:
+            logger.warning("Model returned %s twice", lift["ref"])
+            return False
+        seen.add(lift["ref"])
+
+        plan = plan_by_ref.get(str(item.get("set_plan_ref", "")).strip().lower())
+        if plan is None:
+            plan = plan_by_name.get(str(item.get("set_plan_name", "")).strip().lower())
+            if plan is not None:
+                logger.warning("set_plan_ref %r unknown; recovered by name %r",
+                               item.get("set_plan_ref"), item.get("set_plan_name"))
+        if plan is None:
+            logger.warning("Model returned unknown set_plan_ref: %r (name %r)",
+                           item.get("set_plan_ref"), item.get("set_plan_name"))
+            return False
+
+        resolved.append({
+            "exercise_id": lift["id"],
+            "exercise_name": lift["name"],
+            "set_plan_id": plan["id"],
+            "set_plan_name": plan["name"],
+            "rationale": str(item.get("rationale", "")),
+        })
+
+    session["items"] = resolved
+    return True
+
+
 # Session size bounds from the prompt's rules 8 and 9. Duplicated here ON PURPOSE: the
 # prompt is the instruction and this is the measurement, and the whole reason this exists is
 # that the two can disagree.
@@ -220,8 +306,13 @@ MAX_TOTAL_SETS = 12
 # entries (Wave Loading) trips this too, which is the intent.
 MAX_PROGRESS_SETS = 1
 
+# All Lifts: a session drawn from a whole collection is naturally a main lift plus
+# accessories, so it is allowed to be wider. Same single progress set.
+ALL_LIFTS_MAX_ITEMS = 5
+ALL_LIFTS_MAX_TOTAL_SETS = 15
 
-def _log_size_compliance(session: dict, catalog: list[dict]) -> None:
+
+def _log_size_compliance(session: dict, catalog: list[dict], mode: str = MODE_TIER) -> None:
     """Record whether the model respected the session-size rules. Never rejects.
 
     These are soft rules with legitimate escape hatches — `Extra time today` licenses a
@@ -241,13 +332,15 @@ def _log_size_compliance(session: dict, catalog: list[dict]) -> None:
     total_sets = sum(len(seq) for seq in sequences)
     progress_sets = sum(seq.count("progress") for seq in sequences)
 
-    over = (len(items) > MAX_ITEMS
-            or total_sets > MAX_TOTAL_SETS
+    max_items, max_sets = ((ALL_LIFTS_MAX_ITEMS, ALL_LIFTS_MAX_TOTAL_SETS) if mode == MODE_ALL
+                           else (MAX_ITEMS, MAX_TOTAL_SETS))
+    over = (len(items) > max_items
+            or total_sets > max_sets
             or progress_sets > MAX_PROGRESS_SETS)
     logger.log(
         logging.WARNING if over else logging.INFO,
-        "session_size lifts=%d sets=%d progress=%d over_budget=%s plans=%s",
-        len(items), total_sets, progress_sets, over,
+        "session_size mode=%s lifts=%d sets=%d progress=%d over_budget=%s plans=%s",
+        mode, len(items), total_sets, progress_sets, over,
         [i.get("set_plan_name") or i.get("set_plan_id") for i in items],
     )
 
@@ -309,7 +402,7 @@ def _deadline_from(context: Any) -> float:
 
 def _finalise(context, user_id, chips, note, note_used, mod_status, mod_categories,
               outcome, elapsed, session, excluded_lifts=None,
-              attempts=1, retry_reason=None) -> None:
+              attempts=1, retry_reason=None, mode=MODE_TIER) -> None:
     """Record the request and, if warranted, count it against the user.
 
     One function so that no exit path can quietly skip it — an `outcome` field is worthless
@@ -329,8 +422,11 @@ def _finalise(context, user_id, chips, note, note_used, mod_status, mod_categori
         moderation_categories=mod_categories,
         outcome=outcome,
         duration_ms=int(elapsed * 1000),
-        model=os.environ.get("OPENAI_MODEL", "gpt-5.4"),
+        # Same default as `openai_client.generate_session`, so the record names the model
+        # that actually ran even if the env var is ever missing.
+        model=os.environ.get("OPENAI_MODEL", "gpt-5.6-terra"),
         session=session,
+        mode=mode,
     )
     if moderation.counts_as_violation(mod_status):
         session_record.increment_violation(context, user_id)
@@ -348,6 +444,13 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
     except json.JSONDecodeError:
         return create_response(400, {"error": "Invalid JSON", "message": "Request body is not valid JSON"})
 
+    mode = _parse_mode(body)
+    if mode is None:
+        return create_response(400, {
+            "error": "Invalid request",
+            "message": f"mode must be one of: {', '.join(MODES)}",
+        })
+
     parsed = _validate_request(body)
     if parsed is None:
         return create_response(400, {
@@ -355,6 +458,9 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
             "message": "set_plan_catalog must be a non-empty list of {id, name, sequence}",
         })
     catalog, user_context = parsed
+    if mode == MODE_ALL:
+        # The lift selector is the five tier lifts; it has nothing to say about a collection.
+        user_context = dict(user_context, excluded_lifts=[])
 
     # Screened BEFORE the payload is built, so flagged text never enters it at all.
     #
@@ -369,7 +475,10 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
         user_context = dict(user_context, note="")
 
     try:
-        payload = build_payload(user_id, catalog, user_context)
+        if mode == MODE_ALL:
+            payload = build_all_lifts_payload(user_id, catalog, user_context)
+        else:
+            payload = build_payload(user_id, catalog, user_context)
     except Exception as e:
         logger.exception("Failed to assemble payload")
         # Deliberately not `str(e)`. The exception can carry fragments of the request,
@@ -379,12 +488,25 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
             "message": "Could not assemble training data for this request",
         })
 
-    lifts = payload.get("strength", {}).get("lifts", {})
-    if not lifts:
-        return create_response(422, {
-            "error": "Insufficient data",
-            "message": "No fundamental lifts found for this user",
-        })
+    if mode == MODE_ALL:
+        lifts = payload.get("lifts") or []
+        if not lifts:
+            # An empty collection. Not reachable from the app, which seeds the built-ins, but
+            # answered the way the client already handles rather than as an error.
+            return create_response(200, {
+                "session": {"summary": "Add a lift to your collection to build a session from it.",
+                            "items": []},
+                "nothing_to_recommend": True,
+                "note_used": note_allowed,
+                "mode": mode,
+            })
+    else:
+        lifts = payload.get("strength", {}).get("lifts", {})
+        if not lifts:
+            return create_response(422, {
+                "error": "Insufficient data",
+                "message": "No fundamental lifts found for this user",
+            })
 
     if _is_staging():
         # The payload is the whole product. Logged in staging so it can be diffed against
@@ -394,9 +516,10 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
     started = time.time()
     try:
         result = generate_session(
-            _load_system_prompt(),
+            _load_system_prompt(mode),
             json.dumps(payload, default=str),
             deadline_seconds=_deadline_from(context),
+            response_format=ALL_LIFTS_SCHEMA if mode == MODE_ALL else SESSION_SCHEMA,
         )
         session = result.session
         attempts, retry_reason = result.attempts, result.retry_reason
@@ -408,7 +531,7 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
         logger.warning("Generation timed out after %.1fs: %s", elapsed, e)
         _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
                   mod_status, mod_categories, "timeout", elapsed, None,
-                  excluded_lifts=user_context["excluded_lifts"])
+                  excluded_lifts=user_context["excluded_lifts"], mode=mode)
         return create_response(503, {
             "error": "Generation timed out",
             "message": "Session generation took too long",
@@ -420,7 +543,7 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
         _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
                   mod_status, mod_categories, "failed", elapsed, None,
                   excluded_lifts=user_context["excluded_lifts"],
-                  attempts=getattr(e, "generation_attempts", 1))
+                  attempts=getattr(e, "generation_attempts", 1), mode=mode)
         # Retryable on purpose: the client's Retry button re-requests from scratch, which is
         # the retry strategy for this endpoint — see openai_client on why there is no loop.
         return create_response(503, {
@@ -436,17 +559,19 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
 
     # Resolve BEFORE logging size: compliance counts sets by `set_plan_id`, which only
     # exists once resolution has filled it in.
-    if not _resolve_response(session, lifts, catalog):
+    resolved_ok = (_resolve_all_response(session, lifts, catalog) if mode == MODE_ALL
+                   else _resolve_response(session, lifts, catalog))
+    if not resolved_ok:
         _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
                   mod_status, mod_categories, "invalid", elapsed, session,
                   excluded_lifts=user_context["excluded_lifts"],
-                  attempts=attempts, retry_reason=retry_reason)
+                  attempts=attempts, retry_reason=retry_reason, mode=mode)
         return create_response(502, {
             "error": "Invalid generation",
             "message": "Model returned a session referencing unknown lifts or plans",
         })
 
-    _log_size_compliance(session, catalog)
+    _log_size_compliance(session, catalog, mode)
 
     # "Nothing left to do today" is an answer, not a failure. Flagged explicitly rather
     # than left for the client to infer from an empty array, so the two cases the client
@@ -459,19 +584,25 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
     # the model deciding on its own that a day looks finished.
     if not session.get("items"):
         coverage = payload.get("today_coverage", {})
-        if payload_builder.all_covered(coverage):
+        done = (all_lifts_payload.all_covered(payload) if mode == MODE_ALL
+                else payload_builder.all_covered(coverage))
+        if done:
             logger.info("Session generation returned no lifts for user %s (all lifts covered)", user_id)
             _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
                       mod_status, mod_categories, "nothing_to_recommend", elapsed, session,
                       excluded_lifts=user_context["excluded_lifts"],
-                      attempts=attempts, retry_reason=retry_reason)
+                      attempts=attempts, retry_reason=retry_reason, mode=mode)
             return create_response(200, {
                 "session": session,
                 "nothing_to_recommend": True,
                 "note_used": note_allowed,
+                "mode": mode,
             })
 
-        open_lifts = [name for name, lift in coverage.items() if not lift["covered"]]
+        open_lifts = ([lf["name"] for lf in lifts
+                       if not payload["trained_today"].get(lf["ref"], {}).get("covered")]
+                      if mode == MODE_ALL
+                      else [name for name, lift in coverage.items() if not lift["covered"]])
         logger.warning(
             "Model returned an empty session for user %s with %d lifts still open: %s",
             user_id, len(open_lifts), ", ".join(open_lifts),
@@ -497,11 +628,12 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
             _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
                       mod_status, mod_categories, "empty_absorbed", elapsed, session,
                       excluded_lifts=user_context["excluded_lifts"],
-                      attempts=attempts, retry_reason=retry_reason)
+                      attempts=attempts, retry_reason=retry_reason, mode=mode)
             return create_response(200, {
                 "session": session,
                 "nothing_to_recommend": True,
                 "note_used": note_allowed,
+                "mode": mode,
             })
 
         # No lifts AND no explanation is genuinely unusable — the card would render blank,
@@ -509,7 +641,7 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
         _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
                   mod_status, mod_categories, "invalid", elapsed, session,
                   excluded_lifts=user_context["excluded_lifts"],
-                  attempts=attempts, retry_reason=retry_reason)
+                  attempts=attempts, retry_reason=retry_reason, mode=mode)
         return create_response(502, {
             "error": "Invalid generation",
             "message": "Model returned no lifts while work remains for today",
@@ -518,12 +650,12 @@ def generate(event: Dict[str, Any], user_id: str, context: Any) -> Dict[str, Any
     _finalise(context, user_id, user_context["chips"], raw_note, note_allowed,
               mod_status, mod_categories, "ok", elapsed, session,
               excluded_lifts=user_context["excluded_lifts"],
-              attempts=attempts, retry_reason=retry_reason)
+              attempts=attempts, retry_reason=retry_reason, mode=mode)
 
     # One boolean, no reason code. "Flagged" and "we could not check" are both "couldn't be
     # used" to the user, and a reason code would only tell someone probing the filter which
     # of the two they hit.
-    return create_response(200, {"session": session, "note_used": note_allowed})
+    return create_response(200, {"session": session, "note_used": note_allowed, "mode": mode})
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:

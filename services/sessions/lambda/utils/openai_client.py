@@ -154,6 +154,44 @@ SESSION_SCHEMA = {
 }
 
 
+# All Lifts mode. Same shape, but the lift is a REF ("l3"), not a name: custom lift names are
+# user-typed and can collide, so a name is not an identifier there the way it is for the five
+# canonical lifts. `exercise_name` is kept as a fallback for resolution and for readable logs.
+ALL_LIFTS_SCHEMA = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "generated_all_lifts_session",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "summary": {"type": "string"},
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "exercise_ref": {"type": "string"},
+                            "exercise_name": {"type": "string"},
+                            "set_plan_ref": {"type": "string"},
+                            "set_plan_name": {"type": "string"},
+                            "rationale": {"type": "string"},
+                        },
+                        "required": [
+                            "exercise_ref", "exercise_name", "set_plan_ref", "set_plan_name",
+                            "rationale",
+                        ],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["summary", "items"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
 def _get_api_key() -> str:
     global _api_key
     if _api_key is not None:
@@ -199,6 +237,7 @@ def generate_session(
     system_prompt: str,
     payload_json: str,
     deadline_seconds: float = DEFAULT_DEADLINE_SECONDS,
+    response_format: dict = SESSION_SCHEMA,
 ) -> dict:
     """Up to two attempts, bounded by ONE shared wall-clock deadline.
 
@@ -249,7 +288,7 @@ def generate_session(
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": payload_json},
                     ],
-                    response_format=SESSION_SCHEMA,
+                    response_format=response_format,
                 )
             break
         except APIConnectionError as e:

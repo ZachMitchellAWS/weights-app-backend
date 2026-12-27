@@ -328,18 +328,26 @@ def post_tier_unlock(event: Dict[str, Any], user_id: str) -> Dict[str, Any]:
     # has one keeps the old closing permanently.
     is_premium = check_premium(user_id)
     tier_unlock_prompt = _get_tier_unlock_prompt()
+    #
+    # Pitched on progress toward the next tier (named), not on time and mood; 2026-12-27.
+    # "Design", not "build", on the owner's wording.
+    next_tier_clause = (
+        "naming the next overall tier from the data (if they are already at the highest tier, "
+        "say continuing to progress instead), and choosing which lifts to push that day."
+    )
     if is_premium:
         tier_unlock_prompt = tier_unlock_prompt.replace(
             "{closing_weekly_narratives_mention}",
             "Close with a brief one-sentence mention encouraging the user to start a Smart Session "
-            "on the Session tab, which builds them a session around the time they have and how "
-            "they are feeling that day."
+            "on the Session tab, which designs each session around getting them to their next tier, "
+            + next_tier_clause
         )
     else:
         tier_unlock_prompt = tier_unlock_prompt.replace(
             "{closing_weekly_narratives_mention}",
             "Close with a brief one-sentence mention encouraging the user to unlock Smart Sessions, "
-            "which builds them a session around the time they have and how they are feeling that day."
+            "which design each session around getting them to their next tier, "
+            + next_tier_clause
         )
     body_text = generate_tier_unlock_insight(tier_unlock_prompt, curated)
     model = os.environ.get('OPENAI_MODEL', 'gpt-5.4')
