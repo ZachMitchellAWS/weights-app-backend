@@ -25,8 +25,8 @@ Lifts group can carry a timestamp earlier than the user itself.
   DONE    `hasCompletedOnboarding`. Pushed once the flow finishes — absent means they stopped
           somewhere, or that the push has not landed yet.
   LIFT    `firstLiftTabSeenAt`: the user reached the Lift tab after onboarding, i.e. got past the
-          post-onboarding paywall (which has no X since 1.2.2) by buying, the welcome email's
-          link, a notification or a relaunch. Only sent from 1.2.3, so users who started on an
+          post-onboarding paywall (`BodyMapPaywallView`, which has a close button) by closing it,
+          buying, the welcome email's link, a notification or a relaunch. Only sent from 1.2.3, so users who started on an
           earlier version show "—" rather than "no".
   SETS    Lift sets logged since. Not onboarding, but the question onboarding exists to answer.
 

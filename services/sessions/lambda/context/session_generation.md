@@ -47,6 +47,12 @@ in history is a measurement; a `hard` in a plan is an instruction.
   `tier_progress` (0–1 through the current tier), and `progress_readiness`. Read tiers across
   the five to see balance: deep into a tier on one lift and barely into it on another is the
   signal for what needs work. `progress_readiness` is covered in its own section below.
+- `strength.lifts[name].untested` — present and `true` when the lift has **no e1RM yet**: the
+  user has never logged a weighted set on it. Such a lift has no `tier`, no `tier_progress`, and
+  `current_e1rm: null`. The first weighted set they log on it is a **calibration set**, which the
+  app keeps outside the plan and uses to establish their first number. `strength.overall_tier` is
+  the lowest tier among the lifts that have one, or `"Untested"` when none do. See Step 3 for the
+  one rule this changes.
 - `strength.lifts[name].progress_readiness.last_session_had_progress` — **the single field
   that decides whether a lift gets a progress set today.** `true` if the last day this lift
   was actually trained included a progress set, `false` if that day was volume only, `null`
@@ -101,6 +107,10 @@ something. Say what today is for, not what the record lacks.
 
 Baseline sets are the tell: a brand-new user's only history is one calibration set per lift,
 logged the day they signed up.
+
+An `untested` lift is the same story one step earlier: there is no number on it yet. Never
+describe it by tier, as behind, or as weak — say what today does for it ("today gets your first
+squat numbers"), not what is missing.
 
 ## Never write a calendar date
 
@@ -274,7 +284,18 @@ that survived Step 2. That is not always `rotation_order[0]` — a lift already 
 ruled out by context, is passed over and the next one leads.
 
 It opens the session, and in the ordinary case it is the lift that carries the session's one
-progress set. **Read its `last_session_had_progress` and follow it:**
+progress set.
+
+**An `untested` lift never takes a progress plan.** This rule comes first and overrides the table
+below: an untested lift has no ceiling to bid at yet, and its calibration set is about to create
+one — a progress set straight after it would ask the user to beat a number they set a minute
+earlier. Give it a builder or volume plan (no `progress` anywhere in the sequence; Groundwork is
+the type case). It can still be the priority lift and still open the session. The attempt then
+passes down the session to the next lift that is NOT untested, by the same rule as a `true`
+below — or, if every lift you took is untested, the session has no progress set, which is the
+correct answer for someone getting their first numbers.
+
+Otherwise, **read its `last_session_had_progress` and follow it:**
 
 | `last_session_had_progress` | Plan for the priority lift |
 |---|---|
@@ -413,7 +434,7 @@ memory.
 
 ### Check the size before you return
 
-Two numbers, both of which you can only get by counting what you actually chose:
+Numbers you can only get by counting what you actually chose:
 
 1. **How many items are in `items[]`?** More than three needs the explicit context Step 4
    describes. If you do not have it, cut to three.
@@ -423,6 +444,8 @@ Two numbers, both of which you can only get by counting what you actually chose:
    its no-attempt counterpart — keep the one on the priority lift and strip the others. Count
    entries across the whole session, not lifts: a plan holding two spends the allowance twice
    by itself.
+4. **Does any `untested` lift carry a `progress` entry?** If so, swap its plan for a builder or
+   volume plan. That is never allowed, whatever else the session needs.
 
 Do this silently. The `summary` describes the session you settled on, not the one you drafted
 first, and it must never mention having trimmed anything.

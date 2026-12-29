@@ -1,0 +1,318 @@
+{
+  "metadata": {
+    "environment": "production",
+    "captured_at": "2026-12-24T00:45:43.595529+00:00",
+    "window_hours": 24,
+    "window_start": "2026-12-23T00:45:43.595529+00:00",
+    "window_end": "2026-12-24T00:45:43.595529+00:00",
+    "previous_snapshot": "2026-12-16T04:30:26.415305+00:00"
+  },
+  "api_gateway": {
+    "total_requests": 998,
+    "4xx_errors": 279,
+    "5xx_errors": 0,
+    "latency_ms": {
+      "p50": 35.8,
+      "p90": 1265.8,
+      "p99": 2380.0
+    }
+  },
+  "lambda": {
+    "auth": {
+      "invocations": 227,
+      "errors": 0,
+      "error_rate": 0.0,
+      "throttles": 0,
+      "duration_ms": {
+        "p50": 3.2,
+        "p99": 507.7,
+        "max": 613.0
+      }
+    },
+    "checkin": {
+      "invocations": 421,
+      "errors": 0,
+      "error_rate": 0.0,
+      "throttles": 0,
+      "duration_ms": {
+        "p50": 13.9,
+        "p99": 928.4,
+        "max": 1111.6
+      }
+    },
+    "user": {
+      "invocations": 114,
+      "errors": 0,
+      "error_rate": 0.0,
+      "throttles": 0,
+      "duration_ms": {
+        "p50": 11.7,
+        "p99": 83.5,
+        "max": 83.9
+      }
+    },
+    "entitlements": {
+      "invocations": 51,
+      "errors": 0,
+      "error_rate": 0.0,
+      "throttles": 0,
+      "duration_ms": {
+        "p50": 81.0,
+        "p99": 887.0,
+        "max": 906.5
+      }
+    },
+    "insights": {
+      "invocations": 49,
+      "errors": 0,
+      "error_rate": 0.0,
+      "throttles": 0,
+      "duration_ms": {
+        "p50": 98.2,
+        "p99": 14194.2,
+        "max": 14603.3
+      }
+    },
+    "email-processing": {
+      "invocations": 208,
+      "errors": 0,
+      "error_rate": 0.0,
+      "throttles": 0,
+      "duration_ms": {
+        "p50": 574.8,
+        "p99": 2469.1,
+        "max": 3159.1
+      }
+    }
+  },
+  "dynamodb": {
+    "users": {
+      "item_count": 960,
+      "size_bytes": 228171,
+      "size_mb": 0.22,
+      "status": "ACTIVE"
+    },
+    "user-properties": {
+      "item_count": 960,
+      "size_bytes": 402618,
+      "size_mb": 0.38,
+      "status": "ACTIVE"
+    },
+    "ad-attributions": {
+      "item_count": 32,
+      "size_bytes": 7435,
+      "size_mb": 0.01,
+      "status": "ACTIVE"
+    },
+    "generated-sessions": {
+      "item_count": 491,
+      "size_bytes": 622423,
+      "size_mb": 0.59,
+      "status": "ACTIVE"
+    },
+    "exercises": {
+      "item_count": 127954,
+      "size_bytes": 41356112,
+      "size_mb": 39.44,
+      "status": "ACTIVE"
+    },
+    "lift-sets": {
+      "item_count": 9464,
+      "size_bytes": 2707401,
+      "size_mb": 2.58,
+      "status": "ACTIVE"
+    },
+    "estimated-1rm": {
+      "item_count": 9615,
+      "size_bytes": 3188698,
+      "size_mb": 3.04,
+      "status": "ACTIVE"
+    },
+    "set-plans": {
+      "item_count": 19650,
+      "size_bytes": 6876439,
+      "size_mb": 6.56,
+      "status": "ACTIVE"
+    },
+    "accessory-goal-checkins": {
+      "item_count": 331,
+      "size_bytes": 78106,
+      "size_mb": 0.07,
+      "status": "ACTIVE"
+    },
+    "groups": {
+      "item_count": 6057,
+      "size_bytes": 2667299,
+      "size_mb": 2.54,
+      "status": "ACTIVE"
+    },
+    "entitlement-grants": {
+      "item_count": 418,
+      "size_bytes": 160270,
+      "size_mb": 0.15,
+      "status": "ACTIVE"
+    },
+    "subscription-events": {
+      "item_count": 175,
+      "size_bytes": 53125,
+      "size_mb": 0.05,
+      "status": "ACTIVE"
+    },
+    "insight-tasks": {
+      "item_count": 0,
+      "size_bytes": 0,
+      "size_mb": 0.0,
+      "status": "ACTIVE"
+    },
+    "insights-cache": {
+      "item_count": 133,
+      "size_bytes": 158784,
+      "size_mb": 0.15,
+      "status": "ACTIVE"
+    },
+    "email-tasks": {
+      "item_count": 33,
+      "size_bytes": 7093,
+      "size_mb": 0.01,
+      "status": "ACTIVE"
+    },
+    "email-log": {
+      "item_count": 1184,
+      "size_bytes": 373829,
+      "size_mb": 0.36,
+      "status": "ACTIVE"
+    },
+    "email-suppressions": {
+      "item_count": 21,
+      "size_bytes": 4632,
+      "size_mb": 0.0,
+      "status": "ACTIVE"
+    },
+    "email-preferences": {
+      "item_count": 16,
+      "size_bytes": 2579,
+      "size_mb": 0.0,
+      "status": "ACTIVE"
+    }
+  },
+  "ses": {
+    "send": 18,
+    "delivery": 18,
+    "bounce": 0,
+    "complaint": 0,
+    "reject": 0,
+    "bounce_rate": 0.0,
+    "complaint_rate": 0.0
+  },
+  "delta_from_previous": {
+    "dynamodb_item_counts": {
+      "users": {
+        "previous": 793,
+        "current": 960,
+        "change": 167,
+        "change_pct": 21.1
+      },
+      "user-properties": {
+        "previous": 793,
+        "current": 960,
+        "change": 167,
+        "change_pct": 21.1
+      },
+      "ad-attributions": {
+        "previous": 27,
+        "current": 32,
+        "change": 5,
+        "change_pct": 18.5
+      },
+      "generated-sessions": {
+        "previous": 471,
+        "current": 491,
+        "change": 20,
+        "change_pct": 4.2
+      },
+      "exercises": {
+        "previous": 104999,
+        "current": 127954,
+        "change": 22955,
+        "change_pct": 21.9
+      },
+      "lift-sets": {
+        "previous": 8972,
+        "current": 9464,
+        "change": 492,
+        "change_pct": 5.5
+      },
+      "estimated-1rm": {
+        "previous": 9123,
+        "current": 9615,
+        "change": 492,
+        "change_pct": 5.4
+      },
+      "set-plans": {
+        "previous": 16113,
+        "current": 19650,
+        "change": 3537,
+        "change_pct": 22.0
+      },
+      "groups": {
+        "previous": 4862,
+        "current": 6057,
+        "change": 1195,
+        "change_pct": 24.6
+      },
+      "entitlement-grants": {
+        "previous": 398,
+        "current": 418,
+        "change": 20,
+        "change_pct": 5.0
+      },
+      "subscription-events": {
+        "previous": 149,
+        "current": 175,
+        "change": 26,
+        "change_pct": 17.4
+      },
+      "insights-cache": {
+        "previous": 123,
+        "current": 133,
+        "change": 10,
+        "change_pct": 8.1
+      },
+      "email-tasks": {
+        "previous": 10,
+        "current": 33,
+        "change": 23,
+        "change_pct": 230.0
+      },
+      "email-log": {
+        "previous": 39,
+        "current": 1184,
+        "change": 1145,
+        "change_pct": 2935.9
+      },
+      "email-suppressions": {
+        "previous": 7,
+        "current": 21,
+        "change": 14,
+        "change_pct": 200.0
+      },
+      "email-preferences": {
+        "previous": 1,
+        "current": 16,
+        "change": 15,
+        "change_pct": 1500.0
+      }
+    },
+    "api_requests": {
+      "previous": 649,
+      "current": 998,
+      "change": 349,
+      "change_pct": 53.8
+    },
+    "user_growth": {
+      "previous": 793,
+      "current": 960,
+      "new_users": 167
+    }
+  }
+}

@@ -16,7 +16,7 @@
 #   5. make deploy-staging
 #   6. make test
 
-.PHONY: help venv install install-dev build-layer upload-email-templates-staging upload-email-templates-production bootstrap-staging bootstrap-production bootstrap-us-east-1 synth-staging synth-production diff-staging diff-production deploy-staging deploy-production destroy-staging destroy-production clear-staging-db clear-production-db save-user-staging load-user-staging load-power-user-staging deploy-website-cert-staging deploy-website-cert-production deploy-website-infra-staging deploy-website-infra-production deploy-website-staging deploy-website-production whitelist-ip-staging deploy-web-infra-staging deploy-web-infra-production diff-web-staging update-lambda-adapter verify-lambda-adapter verify-web-origin plot-activity plot-conversion plot-paywalls subs activity onboarding email-report email-schedule show test lint format clean
+.PHONY: help venv install install-dev build-layer upload-email-templates-staging upload-email-templates-production bootstrap-staging bootstrap-production bootstrap-us-east-1 synth-staging synth-production diff-staging diff-production deploy-staging deploy-production destroy-staging destroy-production clear-staging-db clear-production-db save-user-staging load-user-staging load-power-user-staging deploy-website-cert-staging deploy-website-cert-production deploy-website-infra-staging deploy-website-infra-production deploy-website-staging deploy-website-production whitelist-ip-staging deploy-web-infra-staging deploy-web-infra-production diff-web-staging update-lambda-adapter verify-lambda-adapter verify-web-origin plot-activity plot-lapsed-cohort plot-conversion plot-paywalls subs activity onboarding email-report email-schedule show test lint format clean
 
 # Python command - use python3 for macOS/Linux compatibility
 PYTHON := python3
@@ -323,6 +323,14 @@ activity: plot-activity
 plot-activity:
 	@echo "Plotting lift activity for $(or $(ENV),production)..."
 	$(PYTHON) scripts/plot_user_lift_timelines.py --env $(or $(ENV),production) $(ARGS)
+
+# The same activity swimlane, for one cohort only: starting tier unlocked, no set in 14 days,
+# a sendable push token, not Premium. Read-only; writes plots/lapsed_tier_cohort_<env>.pdf.
+# Leaves `make activity` alone.
+#   make plot-lapsed-cohort
+#   make plot-lapsed-cohort ARGS="--idle-days 21 --include-premium --include-no-push"
+plot-lapsed-cohort:
+	$(PYTHON) scripts/plot_lapsed_tier_cohort.py --env $(or $(ENV),production) $(ARGS)
 
 # Plot the rolling free -> paid (yearly) conversion rate as a wide, scrollable PDF.
 # Read-only: scans users + entitlement-grants, writes only the PDF into plots/.

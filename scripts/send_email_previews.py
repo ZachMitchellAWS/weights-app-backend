@@ -47,6 +47,7 @@ PREVIEWS = [
     ("welcome-premium", "welcome-premium", "welcome-premium"),
     ("meet-the-new", "meet-the-new", "meet-the-new"),
     ("early-member-price", "early-member-price", "early-member-price"),
+    ("early-member-last-call", "early-member-last-call", "early-member-last-call"),
     ("tier-nudge", "tier-nudge", "welcome-free"),
 ]
 

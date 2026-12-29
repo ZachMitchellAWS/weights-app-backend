@@ -56,6 +56,9 @@ class SessionsStack(Stack):
         self.api = api
         self.authorizer = authorizer
 
+        # Owned by the checkin stack; see the GROUPS_TABLE_NAME note in `_create_sessions_lambda`.
+        self._groups_table_name = f"{project_name}-{env_name}-groups"
+
         self.generated_sessions_table = self._create_generated_sessions_table()
         self.dependencies_layer = self._create_dependencies_layer()
         self.sessions_function = self._create_sessions_lambda(
@@ -137,7 +140,7 @@ class SessionsStack(Stack):
             # returning a bare 504.
             #
             # The model call is bounded by a SIGALRM deadline derived from THIS number at
-            # runtime (remaining time minus a 4s reserve), not by a second hardcoded
+            # runtime (remaining time minus a 3s reserve), not by a second hardcoded
             # constant — so changing 28 here moves the model's budget with it. Do not
             # assume the OpenAI client's own timeout bounds anything: it is per-phase, and
             # a trickling response ran 28s under a nominal 20s setting.
@@ -148,6 +151,11 @@ class SessionsStack(Stack):
                 "ESTIMATED_1RM_TABLE_NAME": estimated_1rm_table.table_name,
                 "USER_PROPERTIES_TABLE_NAME": user_properties_table.table_name,
                 "ENTITLEMENT_GRANTS_TABLE_NAME": entitlement_grants_table.table_name,
+                # All Lifts mode reads the user's "Your Lifts" group when they have no recent
+                # sets. By constructed name rather than a CDK reference, so this stack still
+                # deploys on its own: a reference would add a new export to the checkin stack
+                # and force that one to deploy first.
+                "GROUPS_TABLE_NAME": self._groups_table_name,
                 # Shared with insights on purpose — one key to rotate, one placeholder to fill.
                 "OPENAI_API_KEY_PARAM": f"/{self.project_name}/{self.env_name}/insights/openai-api-key",
                 "OPENAI_MODEL": "gpt-5.6-terra",
@@ -169,6 +177,14 @@ class SessionsStack(Stack):
         estimated_1rm_table.grant_read_data(function)
         user_properties_table.grant_read_data(function)
         entitlement_grants_table.grant_read_data(function)
+        function.add_to_role_policy(
+            statement=iam.PolicyStatement(
+                actions=["dynamodb:GetItem"],
+                resources=[
+                    f"arn:aws:dynamodb:{self.region}:{self.account}:table/{self._groups_table_name}"
+                ],
+            )
+        )
 
         # Its own table: writes only. Scoped to the two calls it actually makes rather than
         # `grant_read_write_data`, which would hand over DeleteItem and BatchWriteItem that
