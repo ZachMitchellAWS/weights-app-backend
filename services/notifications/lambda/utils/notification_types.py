@@ -56,7 +56,28 @@ def _tier_not_yet_unlocked(ctx: RenderContext) -> bool:
     return ctx.user_properties.get("hasMetStrengthTierConditions") is not True
 
 
+def _tier_unlocked(ctx: RenderContext) -> bool:
+    """True once the user HAS unlocked their starting strength tier: the mirror of the above."""
+    return ctx.user_properties.get("hasMetStrengthTierConditions") is True
+
+
 REGISTRY: dict[str, NotificationType] = {
+    # MEET THE NEW (2026-12-28): a one-off, hand-loaded by `scripts/schedule_meet_the_new_push.py`
+    # for free users who unlocked their starting tier and then stopped logging sets — almost all
+    # last seen on a pre-1.2.0 build, so they have never opened the new app. Same headline as the
+    # `meet-the-new` email. Body Map is Premium, so the copy says it exists, never that they can
+    # use it free.
+    #
+    # The precondition only sees user-properties, so it checks the one cohort rule it can. The
+    # other rules (no recent set, not Premium) are applied by the script at queue time; the
+    # tasks go out within hours of being queued, and a user who lifted or subscribed in between
+    # receiving "meet the new app" is harmless.
+    "meet-the-new": NotificationType(
+        key="meet-the-new",
+        title="Meet the new Lift the Bull",
+        body="Now with a 3D map of every muscle your lifts train. Open the app to see it.",
+        precondition=_tier_unlocked,
+    ),
     "unlock-strength-tier-nudge": NotificationType(
         key="unlock-strength-tier-nudge",
         # Copy changed 2026-12-20 (was "How strong are you?" / "Log one set per lift to find

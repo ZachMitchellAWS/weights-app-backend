@@ -408,6 +408,14 @@ def test_welcome_premium_and_existing_user_emails_registered():
     assert mtn.category == emp.category == "product_news"
 
 
+def test_early_member_last_call_registered():
+    lc = email_types.get("early-member-last-call")
+    assert lc.subject == "Last call for your early member price"
+    assert lc.template == "early-member-last-call"
+    assert lc.category == "product_news"
+    assert not lc.precondition(_ctx(premium=True)) and lc.precondition(_ctx())
+
+
 @pytest.mark.parametrize("props,sends", [
     ({"latestAppVersion": "1.1.8"}, True),
     ({"latestAppVersion": "1.1.4", "firstAppVersion": "1.1.1"}, True),

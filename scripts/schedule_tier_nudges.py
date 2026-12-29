@@ -3,7 +3,7 @@
 Schedule `unlock-strength-tier-nudge` notification tasks. REVIEW FIRST, WRITE ONLY ON --commit.
 
 Selects users who signed up a while ago, never finished onboarding, and can actually be
-reached, then queues one nudge each for 5:00pm local on the coming Monday.
+reached, then queues one nudge each for 4:00pm local on the coming Monday.
 
 THE DEFAULT RUN WRITES NOTHING. It prints the full intended schedule — who, in which timezone,
 at what local and UTC time, and how many decimal days out — and stops. `--commit` is what
@@ -13,7 +13,7 @@ get by forgetting a flag.
 Selection (all must hold)
 -------------------------
   * not on the shared exclusion list (imported from plot_user_lift_timelines)
-  * signed up >= --days-since-signup ago (default 7) — the client already schedules its own
+  * signed up >= --days-since-signup ago (default 5; was 7 until 2026-12-28) — the client already schedules its own
     onboarding notification, and this floor keeps the two from landing on top of each other
   * `hasMetStrengthTierConditions` is not True
   * has a usable APNs token: a row in `apns-tokens` that is neither `invalid` nor `loggedOut`,
@@ -23,7 +23,7 @@ Selection (all must hold)
 De-duplication
 --------------
 Skipped if the user already has an unsent task of this type, or a `notification-log` row for it
-within --dedup-days (default 30) — ANY outcome, including `skipped_precondition`, because a
+within --dedup-days (default 5; was 30 until 2026-12-28) — ANY outcome, including `skipped_precondition`, because a
 cancelled send still consumed its turn.
 
 Usage
@@ -66,7 +66,7 @@ from utils.tasks import bin_for, build_task  # noqa: E402
 
 NOTIFICATION_TYPE = "unlock-strength-tier-nudge"
 
-# Monday 17:00 local. Monday=0 in `weekday()`.
+# Monday 16:00 local. Monday=0 in `weekday()`.
 #
 # FOURTH TIMING, and a return to the third. The history is kept because each move was made for
 # a different reason and the evidence for any of them is still thin enough that the next person
@@ -81,7 +81,8 @@ NOTIFICATION_TYPE = "unlock-strength-tier-nudge"
 #                    08:00-12:00 carried ~45% of sets and 11:00 had the widest participation.
 #   Monday 17:00     a product bet on start-of-week intent, deliberately against that data.
 #   Wednesday 17:00  the measured DAY, kept at the chosen HOUR.
-#   Monday 17:00     this one: reverted, on the grounds below.
+#   Monday 17:00     reverted, on the grounds below.
+#   Monday 16:00     this one (2026-12-28): an hour earlier, owner's call; the day is unchanged.
 #
 # What the Monday run actually produced, measured 2026-10-14 across every batch ever sent:
 #
@@ -98,7 +99,7 @@ NOTIFICATION_TYPE = "unlock-strength-tier-nudge"
 # that data by definition. No amount of retiming fixes a message aimed at a population the
 # evidence cannot see, and day-of-week is almost certainly not the binding constraint.
 TARGET_WEEKDAY = 0
-TARGET_LOCAL_TIME = time(17, 0)
+TARGET_LOCAL_TIME = time(16, 0)
 
 # Derived once, used everywhere a human-readable target is printed — help text, review banner.
 # The old code hardcoded "Thursday 17:30" in four places and all four were still saying it two
@@ -107,7 +108,7 @@ TARGET_DAY_NAME = ["Monday", "Tuesday", "Wednesday", "Thursday",
                    "Friday", "Saturday", "Sunday"][TARGET_WEEKDAY]
 TARGET_LABEL = f"{TARGET_DAY_NAME} {TARGET_LOCAL_TIME:%H:%M} local"
 
-# Used when a user has no `timezone` and no `utcOffsetSeconds`. A GUESS, and 5:00pm local is the
+# Used when a user has no `timezone` and no `utcOffsetSeconds`. A GUESS, and 4:00pm local is the
 # entire point of the schedule — rows using it are marked in the review output so the assumption
 # is visible at approval time rather than buried here.
 DEFAULT_TIMEZONE = "America/New_York"
@@ -120,7 +121,7 @@ DEFAULT_TIMEZONE = "America/New_York"
 # Production keeps all three. Every one of them is still overridable by flag in both
 # environments — these are defaults, not behaviour changes.
 ENV_DEFAULTS = {
-    "production": {"days_since_signup": 7, "dedup_days": 30, "dedup": True, "asap": False},
+    "production": {"days_since_signup": 5, "dedup_days": 5,  "dedup": True, "asap": False},
     "staging":    {"days_since_signup": 0, "dedup_days": 0,  "dedup": False, "asap": True},
 }
 
@@ -149,7 +150,7 @@ def next_target(now_utc: datetime, tz_name: str) -> datetime:
 
     Built as a NAIVE local datetime with the zone attached to that date, rather than by shifting
     an already-aware value: a target on the far side of a DST boundary would otherwise inherit
-    today's offset and land an hour off. 17:00 never falls inside a US transition window (those
+    today's offset and land an hour off. 16:00 never falls inside a US transition window (those
     run at 02:00 local), so there is no ambiguous or imaginary time to disambiguate.
 
     "Strictly in the future" is what makes "the closest Monday" unambiguous — Monday 4pm
@@ -352,10 +353,10 @@ def main():
                         help="Schedule this one user, bypassing selection (keeps de-dup). "
                              "Staging's cohort is normally empty, so this is the test path.")
     parser.add_argument("--days-since-signup", type=int, default=None,
-                        help="Minimum account age. Default: 7 on production, 0 on staging.")
+                        help="Minimum account age. Default: 5 on production, 0 on staging.")
     parser.add_argument("--dedup-days", type=int, default=None,
                         help="Skip users sent this type within N days. "
-                             "Default: 30 on production, 0 on staging.")
+                             "Default: 5 on production, 0 on staging.")
     parser.add_argument("--dedup", dest="dedup", action="store_true", default=None,
                         help="Force de-duplication on (default on production).")
     parser.add_argument("--no-dedup", dest="dedup", action="store_false",
@@ -368,7 +369,7 @@ def main():
     parser.add_argument("--scheduled", "--weekly", dest="asap", action="store_false",
                         help=f"Force {TARGET_LABEL} (default on production).")
     # FIXED WINDOW, SAME WALL-CLOCK FOR EVERYONE (2026-12-20). Instead of each user's own local
-    # Monday 5pm, every task lands inside one window in ONE timezone, spread across its 15-minute
+    # Monday 4pm, every task lands inside one window in ONE timezone, spread across its 15-minute
     # bins (users dealt in turn, ordered by userId). For "get it out today, 1:30-2:30 Pacific".
     parser.add_argument("--window", default=None, metavar="HH:MM-HH:MM",
                         help="Send everyone within this window (end exclusive) in --window-tz, "

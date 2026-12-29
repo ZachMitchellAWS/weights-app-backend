@@ -375,6 +375,17 @@ REGISTRY: dict[str, EmailType] = {
         category="product_news",
         precondition=_not_premium,
     ),
+    # EARLY MEMBER LAST CALL goes last (2026-12-28): the final reminder about the same $49.99
+    # offer, to the same audience as `early-member-price`, after New Year and before Jan 5. The
+    # Last call design with early member wording. Same fixed text ("Jan 5", "1.2.2") as the offer
+    # email, and "This is the last reminder." holds only if nothing about this price follows it.
+    "early-member-last-call": EmailType(
+        key="early-member-last-call",
+        subject="Last call for your early member price",
+        template="early-member-last-call",
+        category="product_news",
+        precondition=_not_premium,
+    ),
     # A content email that exists only to prove the path on staging: footer, List-Unsubscribe
     # headers, the preference check and the content config set. Replace with real ones.
     "sample-content": EmailType(

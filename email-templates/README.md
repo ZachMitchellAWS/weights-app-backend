@@ -52,7 +52,8 @@ published.
 | `last-call` | `last-call` | Sign-up + 48 h, 1.2.2 or later and still free |
 | `welcome-premium` | `welcome-premium` | Once, when a user's first entitlement is created (`SEND_ONCE`) |
 | `meet-the-new` | `meet-the-new` | Hand-loaded with `scripts/schedule_meet_the_new.py`. No price: asks existing users to update. Sent only while the user is before 1.2.0 (checked at send time). Assets `v2/`; `v1/` is the retired offer design, kept hosted |
-| `early-member-price` | `early-member-price` | Hand-loaded only, after `meet-the-new`. The $49.99 offer ending Jan 5; skips Premium |
+| `early-member-price` | `early-member-price` | Hand-loaded with `scripts/schedule_early_member_price.py`, after `meet-the-new`. The $49.99 offer ending Jan 5; skips Premium. Sent 2026-12-28 |
+| `early-member-last-call` | `early-member-last-call` | Hand-loaded with `scripts/schedule_early_member_price.py --type early-member-last-call`, after New Year and before Jan 5. Same audience and offer; the Last call design. Skips Premium. Subject "Last call for your early member price" |
 
 One email type can use more than one template: `EmailType.template_for` in
 `services/email/lambda/utils/email_types.py` picks it at send time, and the log row and SES

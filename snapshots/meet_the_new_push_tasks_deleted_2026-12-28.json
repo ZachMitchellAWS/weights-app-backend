@@ -1,0 +1,497 @@
+[
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "9b927b8c-2e5d-4b52-8469-74bbe5565da4",
+  "userId": "948706a0-b590-47e9-9b57-5a9ea3fb9680",
+  "shard": "47",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#9b927b8c-2e5d-4b52-8469-74bbe5565da4"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "b2dba756-5ca7-4408-aefc-8b29887ac014",
+  "userId": "c967c419-9cf6-4251-953b-0525383c12b1",
+  "shard": "79",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "ttl": "1801088753",
+  "dueAtTaskId": "2026-12-29T23:00:00Z#b2dba756-5ca7-4408-aefc-8b29887ac014"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "98883933-c5d8-4839-931b-0cba11e4ecde",
+  "userId": "94a3a595-1a86-4701-b281-2afc8009dd38",
+  "shard": "69",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T21:30:00Z#98883933-c5d8-4839-931b-0cba11e4ecde"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "b6f53382-d091-4bac-a71e-51be95fd4121",
+  "userId": "7a2bc119-0f06-4853-b96e-395447c79cc7",
+  "shard": "62",
+  "ttl": "1801088753",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#b6f53382-d091-4bac-a71e-51be95fd4121"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "a596e83c-cdbd-4a72-b107-a16c826d45ba",
+  "userId": "69fad753-2900-4fc5-8f61-9cef3bb4e9f8",
+  "shard": "54",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:30:00Z#a596e83c-cdbd-4a72-b107-a16c826d45ba"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "30cd7910-0ef3-4bca-bd31-a55393d670b8",
+  "userId": "ae69345d-f803-45b1-9dda-6db8963958ac",
+  "shard": "89",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:15:00Z#30cd7910-0ef3-4bca-bd31-a55393d670b8"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "532e54a9-2dcb-4ffb-8b74-0fe14c2dcebc",
+  "userId": "def65593-31dc-41d9-8489-49a357f389d6",
+  "shard": "89",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "ttl": "1801088753",
+  "dueAtTaskId": "2026-12-29T23:00:00Z#532e54a9-2dcb-4ffb-8b74-0fe14c2dcebc"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "bdafbbad-5af3-4008-8572-5cad20678e1c",
+  "userId": "ac99405b-9ce7-4849-8c92-6868fc1016f3",
+  "shard": "32",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "ttl": "1801088753",
+  "dueAtTaskId": "2026-12-29T05:00:00Z#bdafbbad-5af3-4008-8572-5cad20678e1c"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "f79464d4-737d-4265-ab8a-5ce12935cf3a",
+  "userId": "a354bf93-8ec1-4125-9751-7f8ee3b8633d",
+  "shard": "10",
+  "ttl": "1801088751",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "dueAtTaskId": "2026-12-29T22:45:00Z#f79464d4-737d-4265-ab8a-5ce12935cf3a"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "46eca734-c279-41c3-806f-1d3c186401a0",
+  "userId": "f241648f-2843-469f-a643-f075558ff1a4",
+  "shard": "10",
+  "ttl": "1801088753",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "dueAtTaskId": "2026-12-29T23:00:00Z#46eca734-c279-41c3-806f-1d3c186401a0"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "df335baf-aa50-440d-a45d-e3f6d8bd56b6",
+  "userId": "4f1cc4a1-bbd7-4000-a7f0-3d4923e63b7a",
+  "shard": "31",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:15:00Z#df335baf-aa50-440d-a45d-e3f6d8bd56b6"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "63bd18a9-7746-4337-b5de-d22022da644c",
+  "userId": "a4c51a57-1d62-4515-82b6-4c634ccca7bd",
+  "shard": "38",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:45:00Z#63bd18a9-7746-4337-b5de-d22022da644c"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "161af88c-ddf2-4b88-88b0-c5bad3da8879",
+  "userId": "5a65fcad-8608-46fe-93a8-0cc004b833a8",
+  "shard": "38",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:45:00Z#161af88c-ddf2-4b88-88b0-c5bad3da8879"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "196a588a-d727-4049-b886-0a5edc6d0ac3",
+  "userId": "f1e9e65e-7577-468d-8743-2c7baaac45ac",
+  "shard": "21",
+  "ttl": "1801088752",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "dueAtTaskId": "2026-12-29T21:15:00Z#196a588a-d727-4049-b886-0a5edc6d0ac3"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "1336ae0b-6b34-4de9-95b7-84b3855d52db",
+  "userId": "73d9f100-910a-4556-a328-d2ee8ae8a74e",
+  "shard": "95",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:45:00Z#1336ae0b-6b34-4de9-95b7-84b3855d52db"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "5f06a668-16d2-4612-960f-4f5f59d17990",
+  "userId": "372a9d66-2c3a-460a-bdf9-f42689920214",
+  "shard": "95",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-30T00:00:00Z#5f06a668-16d2-4612-960f-4f5f59d17990"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "b6b0fbdb-6925-4ad6-a6b1-7f9cddffe434",
+  "userId": "5124089a-05c7-44b7-b2eb-b62a9eb8b8c7",
+  "shard": "12",
+  "ttl": "1801088752",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "dueAtTaskId": "2026-12-30T00:45:00Z#b6b0fbdb-6925-4ad6-a6b1-7f9cddffe434"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "a7536b33-424e-4dca-8c64-930788e09a57",
+  "userId": "1d72ca8f-d905-43e2-9292-733d005a731e",
+  "shard": "53",
+  "ttl": "1801088753",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "dueAtTaskId": "2026-12-30T00:00:00Z#a7536b33-424e-4dca-8c64-930788e09a57"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "dfb87caf-6ecd-4be0-b97a-88ec3f09ef09",
+  "userId": "4d05fc1c-cf6f-4f11-9a0f-7ace88e7eee3",
+  "shard": "4",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:15:00Z#dfb87caf-6ecd-4be0-b97a-88ec3f09ef09"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "853b6665-3532-43a4-bcb2-666e21850262",
+  "userId": "e860cbe4-92be-45b7-8e9d-9af82c2e94f7",
+  "shard": "16",
+  "ttl": "1801088753",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#853b6665-3532-43a4-bcb2-666e21850262"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "e59521a6-6460-4157-bbad-b66373be7b81",
+  "userId": "4f0f09e0-2d43-486c-b660-ec53da725e6e",
+  "shard": "86",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#e59521a6-6460-4157-bbad-b66373be7b81"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "dc979042-1bfa-4dcb-bde3-b70550405654",
+  "userId": "7998c5dd-37d4-473c-b7d6-64761b8eb785",
+  "shard": "80",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#dc979042-1bfa-4dcb-bde3-b70550405654"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "8ce1a6a4-9c5b-43ac-9f68-0ed5c55c25ba",
+  "userId": "8f40dbe0-e3d0-485c-8f3d-c2440124d3eb",
+  "shard": "6",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:30:00Z#8ce1a6a4-9c5b-43ac-9f68-0ed5c55c25ba"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "61596de7-8073-44ce-b924-ce55d6168c1e",
+  "userId": "b2b262f4-73c1-490a-bcc8-59d992176d59",
+  "shard": "50",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:30:00Z#61596de7-8073-44ce-b924-ce55d6168c1e"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "a325c611-1a2c-411e-bd75-5e4fe269b031",
+  "userId": "7c0272d2-7ff8-4035-aea1-48339c662241",
+  "shard": "36",
+  "ttl": "1801088752",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "dueAtTaskId": "2026-12-29T21:15:00Z#a325c611-1a2c-411e-bd75-5e4fe269b031"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "49aa7b8b-265c-4db3-9956-dfca3430c017",
+  "userId": "a56fe0e7-fe66-46a0-8ad7-2ec6ca87fd75",
+  "shard": "36",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#49aa7b8b-265c-4db3-9956-dfca3430c017"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "23ab10d3-ed5d-4f5a-99d5-24f5be4f00da",
+  "userId": "e979d0c6-50ef-4f93-b73f-0c6df9e7e274",
+  "shard": "36",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:45:00Z#23ab10d3-ed5d-4f5a-99d5-24f5be4f00da"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "802850ff-5d22-4c92-a2aa-42746cd7b976",
+  "userId": "f6cd2aac-7eee-4f3b-80ae-45a523b88833",
+  "shard": "59",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#802850ff-5d22-4c92-a2aa-42746cd7b976"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "e292039b-74cc-4ccd-a18f-235121091eaf",
+  "userId": "76bbefbb-0195-46e0-a6fe-89c2a8335792",
+  "shard": "59",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:15:00Z#e292039b-74cc-4ccd-a18f-235121091eaf"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "5d5f9aea-9c9a-4f4e-90a5-2e7a741d0e9b",
+  "userId": "e3143ee9-e9bd-41a0-b306-a7950bb60466",
+  "shard": "59",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:30:00Z#5d5f9aea-9c9a-4f4e-90a5-2e7a741d0e9b"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "8d1247bb-49b8-4451-93d2-fb60ed0bef42",
+  "userId": "73c42f6a-10d5-417d-85e5-010e794ef8cf",
+  "shard": "20",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#8d1247bb-49b8-4451-93d2-fb60ed0bef42"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "b30c696c-61b2-4739-8cb8-146b14dc5678",
+  "userId": "1054386f-1217-4dc5-aa8b-13d3f19f3c49",
+  "shard": "19",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#b30c696c-61b2-4739-8cb8-146b14dc5678"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "48e96dbb-90d9-4509-941d-34148ec1a859",
+  "userId": "e0dec914-83b2-4881-a878-829ad53027fd",
+  "shard": "19",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:15:00Z#48e96dbb-90d9-4509-941d-34148ec1a859"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "abb8f384-4dcb-4a8b-b849-c881cc4b446f",
+  "userId": "10af341a-9f79-4fbd-8972-c9c88d605803",
+  "shard": "88",
+  "ttl": "1801088752",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#abb8f384-4dcb-4a8b-b849-c881cc4b446f"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "da308267-a07a-4595-aeba-072ab8d81b22",
+  "userId": "be0c881d-0051-41e5-870b-c150056205ce",
+  "shard": "88",
+  "ttl": "1801088752",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "dueAtTaskId": "2026-12-29T22:45:00Z#da308267-a07a-4595-aeba-072ab8d81b22"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "60f02926-b2b8-4558-b21e-d0cb336ef994",
+  "userId": "624abeab-4cb0-4e59-937f-4d611b283956",
+  "shard": "78",
+  "ttl": "1801088752",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#60f02926-b2b8-4558-b21e-d0cb336ef994"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "5d7df204-ff39-47ba-952f-d27f3c3f2603",
+  "userId": "3e3a03f0-93ad-400c-92cb-86110a02907c",
+  "shard": "61",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-30T00:15:00Z#5d7df204-ff39-47ba-952f-d27f3c3f2603"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "001e0a83-6c6d-4d77-aace-05786789a31a",
+  "userId": "4f9d96a7-3a05-4fd9-a6df-d9611cd1be96",
+  "shard": "33",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:30:00Z#001e0a83-6c6d-4d77-aace-05786789a31a"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "657215fe-0a60-423a-a6b6-1628045f0cbe",
+  "userId": "d8077c22-9e3e-4c61-a264-9693fe5bb1a9",
+  "shard": "34",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "ttl": "1801088753",
+  "dueAtTaskId": "2026-12-29T11:30:00Z#657215fe-0a60-423a-a6b6-1628045f0cbe"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "a7992dc4-4d38-4ee8-872c-bd87e5623e5a",
+  "userId": "7341482d-8075-4d7b-9581-faf649c23a7c",
+  "shard": "34",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T21:15:00Z#a7992dc4-4d38-4ee8-872c-bd87e5623e5a"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "ab6cc90e-a270-44e3-8730-6f28da3c1e65",
+  "userId": "e2eff91d-0148-4fde-947f-d215ad3f53d8",
+  "shard": "1",
+  "ttl": "1801088753",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "dueAtTaskId": "2026-12-29T21:45:00Z#ab6cc90e-a270-44e3-8730-6f28da3c1e65"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "8fdd844b-0797-4429-91fb-0a9631f54ccc",
+  "userId": "3d7d4369-59f9-422f-b2cf-e2001c2c214a",
+  "shard": "1",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T23:00:00Z#8fdd844b-0797-4429-91fb-0a9631f54ccc"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "82345499-38db-4526-a0f6-67059299e1dd",
+  "userId": "34b640b0-6c0e-43c1-a841-28bfd27943b6",
+  "shard": "92",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#82345499-38db-4526-a0f6-67059299e1dd"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "f3e3f68e-bc8f-427b-8b97-f147b033a3a4",
+  "userId": "31aea259-e3fd-4082-a48f-e33b78e0f8f8",
+  "shard": "0",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:15:00Z#f3e3f68e-bc8f-427b-8b97-f147b033a3a4"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "423b8172-4aea-492b-bcbc-ac1480150417",
+  "userId": "3bece4db-b15f-4189-bb1a-eb7a04397bff",
+  "shard": "0",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:30:00Z#423b8172-4aea-492b-bcbc-ac1480150417"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "af5c4774-6d37-441f-9514-4262d235b726",
+  "userId": "fc41660c-ffd4-4f37-8e3a-57d92d467112",
+  "shard": "5",
+  "ttl": "1801088751",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "dueAtTaskId": "2026-12-29T21:45:00Z#af5c4774-6d37-441f-9514-4262d235b726"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "71ca91ba-5df0-41d8-9f05-77baa47bfc5b",
+  "userId": "d9b18113-a1ae-465b-a440-ee7569ec81ce",
+  "shard": "68",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#71ca91ba-5df0-41d8-9f05-77baa47bfc5b"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "8e0ccd75-b1a6-47c6-8ee6-880648a28e90",
+  "userId": "7e7917bd-983b-4469-b854-98d780b55f0b",
+  "shard": "29",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "ttl": "1801088751",
+  "dueAtTaskId": "2026-12-29T22:30:00Z#8e0ccd75-b1a6-47c6-8ee6-880648a28e90"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "97c68563-57e5-42cf-979e-d365adea57cd",
+  "userId": "45245c31-78ec-42ee-9904-62a69ea763d9",
+  "shard": "29",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-30T00:30:00Z#97c68563-57e5-42cf-979e-d365adea57cd"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "db925286-14d2-4718-bb4f-082e3930b867",
+  "userId": "ad93a4e1-3416-4db4-9490-f202abb74b82",
+  "shard": "15",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T21:00:00Z#db925286-14d2-4718-bb4f-082e3930b867"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "1afd9b35-a29b-4baf-9b3c-0c2072f78cf0",
+  "userId": "b403096f-22a0-410c-983f-173847a266b3",
+  "shard": "94",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "ttl": "1801088753",
+  "dueAtTaskId": "2026-12-29T21:15:00Z#1afd9b35-a29b-4baf-9b3c-0c2072f78cf0"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "a88ce89f-07a9-4b85-9cc9-39b0c4509e4a",
+  "userId": "c6b8bf53-4bd3-4b56-ba38-216230781bde",
+  "shard": "48",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T20:00:00Z#a88ce89f-07a9-4b85-9cc9-39b0c4509e4a"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "fc57f974-3f3e-4a4d-a75e-3616aa0db0dd",
+  "userId": "c57fa404-8359-4464-bb3c-c62ec89f9100",
+  "shard": "48",
+  "createdAt": "2026-12-28T22:25:53Z",
+  "ttl": "1801088753",
+  "dueAtTaskId": "2026-12-29T21:30:00Z#fc57f974-3f3e-4a4d-a75e-3616aa0db0dd"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "902361fe-744d-422f-b22f-82390ffe3ac7",
+  "userId": "6ffa99e5-b86e-4c61-bfb8-558d032e25a8",
+  "shard": "74",
+  "createdAt": "2026-12-28T22:25:52Z",
+  "ttl": "1801088752",
+  "dueAtTaskId": "2026-12-29T22:00:00Z#902361fe-744d-422f-b22f-82390ffe3ac7"
+ },
+ {
+  "notificationType": "meet-the-new",
+  "taskId": "750dc18e-c081-4ea1-9a04-69a27fe6ec91",
+  "userId": "4b085d60-6695-46d4-90d3-cafde880c2f5",
+  "shard": "70",
+  "ttl": "1801088751",
+  "createdAt": "2026-12-28T22:25:51Z",
+  "dueAtTaskId": "2026-12-29T22:45:00Z#750dc18e-c081-4ea1-9a04-69a27fe6ec91"
+ }
+]
